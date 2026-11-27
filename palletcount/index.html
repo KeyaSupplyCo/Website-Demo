@@ -51,9 +51,10 @@
 
 <section id="login" class="card hidden">
   <h2>Sign in to view pallet counts</h2>
-  <p>Enter your email and we'll send you a sign-in link.</p>
+  <p>Sign in with your email and password, or leave the password empty to get a sign-in link by email.</p>
   <input type="email" id="email" placeholder="you@company.com" autocomplete="email">
-  <button id="sendLink" style="width:100%">Email me a sign-in link</button>
+  <input type="password" id="password" placeholder="Password (optional)" autocomplete="current-password">
+  <button id="sendLink" style="width:100%">Sign in</button>
   <p id="loginMsg"></p>
 </section>
 
@@ -193,7 +194,14 @@ if (DEMO) {
   sb.auth.getSession().then(({ data }) => data.session ? showApp() : showLogin());
   $("sendLink").onclick = async () => {
     const email = $("email").value.trim();
+    const password = $("password").value;
     if (!email) return;
+    if (password) {
+      $("loginMsg").textContent = "Signing in…";
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      $("loginMsg").textContent = error ? "Email or password is incorrect." : "";
+      return;
+    }
     $("loginMsg").textContent = "Sending…";
     const { error } = await sb.auth.signInWithOtp({ email,
       options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
