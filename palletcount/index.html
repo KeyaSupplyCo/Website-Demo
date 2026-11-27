@@ -9,23 +9,26 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
   :root { --bg:#f5f6f8; --card:#fff; --ink:#1b2430; --muted:#6b7684; --line:#e3e6ea;
-          --accent:#1f6feb; --ok:#1a7f37; --warn:#bf8700; --bad:#cf222e; }
+          --accent:#1f6feb; --ok:#1a7f37; --warn:#bf8700; --bad:#cf222e; --sel:#eef4ff; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:var(--card); border-bottom:1px solid var(--line); padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
   header h1 { font-size:18px; margin:0; font-weight:600; }
   header .sub { color:var(--muted); font-size:14px; }
   header .spacer { flex:1; }
-  button, input { font:inherit; }
+  button, input, select { font:inherit; }
   button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; cursor:pointer; }
   button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); }
-  main { max-width:1100px; margin:0 auto; padding:20px; }
+  select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  main { max-width:1150px; margin:0 auto; padding:20px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .filters { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  .filters label { color:var(--muted); font-size:13px; }
+  .filters .status { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted); }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:14px; }
   .kpi .label { color:var(--muted); font-size:13px; }
   .kpi .value { font-size:34px; font-weight:650; margin-top:4px; font-variant-numeric:tabular-nums; }
-  .status { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted); margin-bottom:14px; flex-wrap:wrap; }
-  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
   .grid2 { display:grid; grid-template-columns:3fr 2fr; gap:14px; margin-bottom:14px; }
   @media (max-width:800px){ .grid2 { grid-template-columns:1fr; } }
   .card h2 { font-size:15px; margin:0 0 12px; font-weight:600; display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -34,9 +37,14 @@
   table { width:100%; border-collapse:collapse; font-size:14px; }
   th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); }
   th { color:var(--muted); font-weight:500; }
-  td.num { font-variant-numeric:tabular-nums; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  #lines tbody tr { cursor:pointer; }
+  #lines tbody tr:hover { background:#f8f9fb; }
+  #lines tbody tr.sel { background:var(--sel); }
+  #lines tr.site td { background:#fafbfc; font-weight:600; cursor:pointer; }
+  .mb { margin-bottom:14px; }
   #login { max-width:380px; margin:80px auto; }
-  #login input { width:100%; padding:10px; border:1px solid var(--line); border-radius:6px; margin:10px 0; }
+  #login input { width:100%; padding:10px; border:1px solid var(--line); border-radius:6px; margin:6px 0; }
   #login p { color:var(--muted); font-size:14px; }
   .hidden { display:none !important; }
   .foot { color:var(--muted); font-size:12px; text-align:center; margin:18px 0 6px; }
@@ -54,12 +62,18 @@
   <p>Sign in with your email and password, or leave the password empty to get a sign-in link by email.</p>
   <input type="email" id="email" placeholder="you@company.com" autocomplete="email">
   <input type="password" id="password" placeholder="Password (optional)" autocomplete="current-password">
-  <button id="sendLink" style="width:100%">Sign in</button>
+  <button id="sendLink" style="width:100%; margin-top:6px">Sign in</button>
   <p id="loginMsg"></p>
 </section>
 
 <main id="app" class="hidden">
-  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Loading…</span></div>
+  <div class="filters">
+    <label for="siteSel">Site</label>
+    <select id="siteSel"><option value="">All sites</option></select>
+    <label for="lineSel">Line</label>
+    <select id="lineSel"><option value="">All lines</option></select>
+    <span class="status"><span class="dot" id="dot"></span><span id="statusText">Loading…</span></span>
+  </div>
 
   <div class="kpis">
     <div class="card kpi"><div class="label">Today</div><div class="value" id="kToday">–</div></div>
@@ -68,9 +82,17 @@
     <div class="card kpi"><div class="label">Last 7 days</div><div class="value" id="k7d">–</div></div>
   </div>
 
+  <div class="card mb">
+    <h2>Lines <span style="font-weight:400;color:var(--muted);font-size:13px">click a line or site to filter</span></h2>
+    <table id="lines">
+      <thead><tr><th>Line</th><th>Status</th><th class="num">This hour</th><th class="num">Today</th><th class="num">Yesterday</th><th>Last update</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
   <div class="grid2">
     <div class="card">
-      <h2>Pallets per hour <input type="date" id="day"></h2>
+      <h2><span>Pallets per hour <span id="scope1" style="font-weight:400;color:var(--muted)"></span></span> <input type="date" id="day"></h2>
       <div class="chart"><canvas id="hourly"></canvas></div>
     </div>
     <div class="card">
@@ -81,7 +103,7 @@
 
   <div class="card">
     <h2>Most recent pallets</h2>
-    <table><thead><tr><th>#</th><th>Time</th><th>Line</th></tr></thead><tbody id="recent"></tbody></table>
+    <table><thead><tr><th>#</th><th>Time</th><th>Site</th><th>Line</th></tr></thead><tbody id="recent"></tbody></table>
   </div>
   <div class="foot">Updates automatically every minute · Times shown in plant time</div>
 </main>
@@ -90,19 +112,27 @@
 // ===================== CONFIG =====================
 const SUPABASE_URL = "https://pxdtmedpuxgqpmjlsbgq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nKPdvmuBpG8ZbvswJEIOEw_FoPRByay";   // public key; data is protected by sign-in
-const PLANT_TZ     = "America/Toronto";
+const PLANT_TZ     = "America/Toronto";                // used for "All sites" (each site has its own tz in the database)
 const PLANT_NAME   = "Pallet Count";
+const ONLINE_MIN   = 5;   // minutes since last upload to show "Online"
 // Add ?demo to the URL to preview with sample data (no sign-in needed)
 // ==================================================
 
 const DEMO = new URLSearchParams(location.search).has("demo") || SUPABASE_URL.includes("YOUR-PROJECT");
 const $ = id => document.getElementById(id);
 const fmtNum = n => Number(n ?? 0).toLocaleString();
-const plantDate = d => new Intl.DateTimeFormat("en-CA", { timeZone: PLANT_TZ }).format(d); // YYYY-MM-DD
-const plantTime = d => new Intl.DateTimeFormat("en-US", { timeZone: PLANT_TZ, month:"short", day:"numeric",
-                         hour:"numeric", minute:"2-digit", second:"2-digit" }).format(d);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let sites = [], devices = [];          // loaded once after sign-in
+const tzNow = () => { const s = sites.find(x => x.id === $("siteSel").value); return s?.tz || PLANT_TZ; };
+const plantDate = (d, tz = tzNow()) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
+const plantTime = (d, tz = tzNow()) => new Intl.DateTimeFormat("en-US", { timeZone: tz, month:"short", day:"numeric",
+                         hour:"numeric", minute:"2-digit" }).format(d);
+const statusOf = lastSeen => {
+  const mins = lastSeen ? (Date.now() - new Date(lastSeen)) / 60000 : Infinity;
+  return mins <= ONLINE_MIN ? ["Online", "var(--ok)"] : mins <= 60 ? ["Delayed", "var(--warn)"]
+       : lastSeen ? ["Offline", "var(--bad)"] : ["Not connected", "var(--muted)"];
+};
 $("plantName").textContent = PLANT_NAME;
-$("day").value = plantDate(new Date());
 
 const sb = DEMO ? null : supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let hourlyChart, dailyChart, timer;
@@ -114,16 +144,54 @@ async function rpc(fn, args) {
   if (error) throw error;
   return data;
 }
-async function getDevices() {
-  if (DEMO) return demo.devices();
-  const { data, error } = await sb.from("devices").select("id,name,last_seen,last_total").order("id");
+async function loadMeta() {
+  if (DEMO) { sites = demo.sites; devices = demo.devices; return; }
+  const [s, d] = await Promise.all([
+    sb.from("sites").select("id,name,tz").order("name"),
+    sb.from("devices").select("id,name,site_id,line_no").order("line_no")
+  ]);
+  if (s.error) throw s.error; if (d.error) throw d.error;
+  sites = s.data; devices = d.data;
+}
+async function getRecent(site, device) {
+  if (DEMO) return demo.recent(site, device);
+  let ids = device ? [device] : site ? devices.filter(d => d.site_id === site).map(d => d.id) : null;
+  let q = sb.from("pallet_events").select("seq,ts,device_id").order("ts", { ascending:false }).limit(15);
+  if (ids) q = q.in("device_id", ids.length ? ids : ["-"]);
+  const { data, error } = await q;
   if (error) throw error; return data;
 }
-async function getRecent() {
-  if (DEMO) return demo.recent();
-  const { data, error } = await sb.from("pallet_events").select("seq,ts,device_id").order("ts", { ascending:false }).limit(15);
-  if (error) throw error; return data;
+
+// ---------- filters ----------
+function fillSites() {
+  $("siteSel").innerHTML = `<option value="">All sites</option>` +
+    sites.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
 }
+function fillLines() {
+  const site = $("siteSel").value;
+  const list = devices.filter(d => !site || d.site_id === site);
+  const siteName = id => sites.find(s => s.id === id)?.name || id;
+  $("lineSel").innerHTML = `<option value="">All lines</option>` +
+    list.map(d => `<option value="${esc(d.id)}">${site ? "" : esc(siteName(d.site_id)) + " · "}${esc(d.name)}</option>`).join("");
+}
+function setFilter(site, device, push = true) {
+  $("siteSel").value = site || "";
+  fillLines();
+  $("lineSel").value = device || "";
+  if (push) {
+    const p = new URLSearchParams(location.search);
+    site ? p.set("site", site) : p.delete("site");
+    device ? p.set("line", device) : p.delete("line");
+    history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
+  }
+  refresh();
+}
+$("siteSel").addEventListener("change", () => setFilter($("siteSel").value, ""));
+$("lineSel").addEventListener("change", () => {
+  const dev = devices.find(d => d.id === $("lineSel").value);
+  setFilter(dev ? dev.site_id : $("siteSel").value, $("lineSel").value);
+});
+$("day").addEventListener("change", refresh);
 
 // ---------- rendering ----------
 function barChart(canvas, existing, labels, values, color) {
@@ -137,36 +205,71 @@ function barChart(canvas, existing, labels, values, color) {
   });
 }
 
-async function refresh() {
-  try {
-    const [kpi] = await rpc("pallet_kpis", { p_tz: PLANT_TZ });
-    $("kToday").textContent = fmtNum(kpi?.today);
-    $("kHour").textContent  = fmtNum(kpi?.this_hour);
-    $("kYest").textContent  = fmtNum(kpi?.yesterday);
-    $("k7d").textContent    = fmtNum(kpi?.last_7d);
+function renderLines(rows) {
+  const site = $("siteSel").value, dev = $("lineSel").value;
+  const bySite = {};
+  rows.forEach(r => (bySite[r.site_id] ??= []).push(r));
+  let html = "";
+  for (const s of sites) {
+    const list = bySite[s.id] || [];
+    if (!list.length) continue;
+    const sum = k => list.reduce((a, r) => a + Number(r[k] || 0), 0);
+    const online = list.filter(r => statusOf(r.last_seen)[0] === "Online").length;
+    html += `<tr class="site" data-site="${esc(s.id)}"><td>${esc(s.name)}</td><td>${online}/${list.length} online</td>
+             <td class="num">${fmtNum(sum("this_hour"))}</td><td class="num">${fmtNum(sum("today"))}</td>
+             <td class="num">${fmtNum(sum("yesterday"))}</td><td></td></tr>`;
+    for (const r of list) {
+      const [txt, col] = statusOf(r.last_seen);
+      const sel = dev === r.device_id || (!dev && site === r.site_id) ? " sel" : "";
+      html += `<tr class="${sel}" data-site="${esc(r.site_id)}" data-dev="${esc(r.device_id)}">
+        <td style="padding-left:22px">${esc(r.line_name)}</td>
+        <td><span class="dot" style="background:${col}"></span> ${txt}</td>
+        <td class="num">${fmtNum(r.this_hour)}</td><td class="num">${fmtNum(r.today)}</td><td class="num">${fmtNum(r.yesterday)}</td>
+        <td>${r.last_seen ? plantTime(new Date(r.last_seen), s.tz) : "–"}</td></tr>`;
+    }
+  }
+  $("lines").querySelector("tbody").innerHTML = html || `<tr><td colspan="6">No lines registered</td></tr>`;
+  $("lines").querySelectorAll("tbody tr[data-site]").forEach(tr =>
+    tr.onclick = () => setFilter(tr.dataset.site, tr.dataset.dev || ""));
 
-    const hourly = await rpc("pallet_hourly", { p_day: $("day").value, p_tz: PLANT_TZ });
+  // overall status in the filter bar (for the current filter)
+  const shown = rows.filter(r => (!site || r.site_id === site) && (!dev || r.device_id === dev));
+  const online = shown.filter(r => statusOf(r.last_seen)[0] === "Online").length;
+  $("dot").style.background = !shown.length ? "var(--muted)" : online === shown.length ? "var(--ok)" : online ? "var(--warn)" : "var(--bad)";
+  $("statusText").textContent = `${online} of ${shown.length} counter${shown.length === 1 ? "" : "s"} online`;
+}
+
+async function refresh() {
+  const site = $("siteSel").value || null, device = $("lineSel").value || null, tz = tzNow();
+  const args = { p_tz: tz, p_site: site, p_device: device };
+  const devName = id => { const d = devices.find(x => x.id === id); return d ? d.name : id; };
+  const siteOf = id => { const d = devices.find(x => x.id === id); return sites.find(s => s.id === d?.site_id)?.name || ""; };
+  $("scope1").textContent = device ? `· ${siteOf(device)} ${devName(device)}` : site ? `· ${sites.find(s => s.id === site)?.name}` : "· all sites";
+  try {
+    const [kpiRows, hourly, daily, lines, recent] = await Promise.all([
+      rpc("pallet_kpis", args),
+      rpc("pallet_hourly", { ...args, p_day: $("day").value }),
+      rpc("pallet_daily", { ...args, p_days: 14 }),
+      rpc("pallet_line_summary", { p_tz: tz }),
+      getRecent(site, device)
+    ]);
+    const kpi = kpiRows[0] || {};
+    $("kToday").textContent = fmtNum(kpi.today);
+    $("kHour").textContent  = fmtNum(kpi.this_hour);
+    $("kYest").textContent  = fmtNum(kpi.yesterday);
+    $("k7d").textContent    = fmtNum(kpi.last_7d);
+
     const hLabels = hourly.map(r => { const h = r.hr % 12 || 12; return `${h}${r.hr < 12 ? "a" : "p"}`; });
     hourlyChart = barChart($("hourly"), hourlyChart, hLabels, hourly.map(r => r.pallets), "#1f6feb");
-
-    const daily = await rpc("pallet_daily", { p_days: 14, p_tz: PLANT_TZ });
     const dLabels = daily.map(r => new Date(r.day + "T12:00:00").toLocaleDateString("en-US", { month:"short", day:"numeric" }));
     dailyChart = barChart($("daily"), dailyChart, dLabels, daily.map(r => r.pallets), "#5b8def");
 
-    const devices = await getDevices();
-    const names = Object.fromEntries(devices.map(d => [d.id, d.name]));
-    const parts = devices.map(d => {
-      const mins = d.last_seen ? (Date.now() - new Date(d.last_seen)) / 60000 : Infinity;
-      const state = mins <= 12 ? ["Online", "var(--ok)"] : mins <= 60 ? ["Delayed", "var(--warn)"] : ["Offline", "var(--bad)"];
-      return { text: `${d.name}: ${state[0]}` + (d.last_seen ? ` · last update ${plantTime(new Date(d.last_seen))}` : " · never connected"), color: state[1] };
-    });
-    $("dot").style.background = parts[0]?.color || "var(--muted)";
-    $("statusText").textContent = parts.map(p => p.text).join("   |   ") || "No counters registered";
+    renderLines(lines);
 
-    const recent = await getRecent();
     $("recent").innerHTML = recent.map(r =>
-      `<tr><td class="num">${fmtNum(r.seq)}</td><td>${plantTime(new Date(r.ts))}</td><td>${names[r.device_id] || r.device_id}</td></tr>`
-    ).join("") || `<tr><td colspan="3">No pallets yet</td></tr>`;
+      `<tr><td class="num" style="text-align:left">${fmtNum(r.seq)}</td><td>${plantTime(new Date(r.ts))}</td>
+       <td>${esc(siteOf(r.device_id))}</td><td>${esc(devName(r.device_id))}</td></tr>`
+    ).join("") || `<tr><td colspan="4">No pallets yet</td></tr>`;
   } catch (e) {
     console.error(e);
     $("dot").style.background = "var(--bad)";
@@ -174,24 +277,30 @@ async function refresh() {
   }
 }
 
-function showApp() {
+async function showApp() {
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
   if (!DEMO) $("signOut").classList.remove("hidden");
-  refresh(); clearInterval(timer); timer = setInterval(refresh, 60000);
+  try { await loadMeta(); } catch (e) { $("statusText").textContent = "Could not load data: " + (e.message || e); return; }
+  fillSites();
+  $("day").value = plantDate(new Date(), PLANT_TZ);
+  const p = new URLSearchParams(location.search);
+  setFilter(p.get("site") || "", p.get("line") || "", false);
+  clearInterval(timer); timer = setInterval(refresh, 60000);
 }
 function showLogin() {
   clearInterval(timer);
   $("app").classList.add("hidden"); $("signOut").classList.add("hidden"); $("login").classList.remove("hidden");
 }
 
-$("day").addEventListener("change", refresh);
-
 if (DEMO) {
   $("plantName").textContent = PLANT_NAME + " (demo data)";
   showApp();
 } else {
-  sb.auth.onAuthStateChange((_evt, session) => session ? showApp() : showLogin());
-  sb.auth.getSession().then(({ data }) => data.session ? showApp() : showLogin());
+  let shown = false;
+  sb.auth.onAuthStateChange((_evt, session) => {
+    if (session && !shown) { shown = true; showApp(); }
+    if (!session) { shown = false; showLogin(); }
+  });
   $("sendLink").onclick = async () => {
     const email = $("email").value.trim();
     const password = $("password").value;
@@ -215,30 +324,41 @@ if (DEMO) {
     else
       $("loginMsg").textContent = "Could not send the email: " + error.message;
   };
+  $("password").addEventListener("keydown", e => { if (e.key === "Enter") $("sendLink").click(); });
   $("signOut").onclick = () => sb.auth.signOut();
 }
 
-// ---------- demo data ----------
+// ---------- demo data (2 sites, 7 lines) ----------
 const demo = (() => {
+  const sitesD = [{ id:"chatham", name:"Chatham", tz:"America/Toronto" }, { id:"quebec", name:"Quebec", tz:"America/Toronto" }];
+  const devs = [1,2,3,4].map(n => ({ id:`chatham-l${n}`, name:`Line ${n}`, site_id:"chatham", line_no:n }))
+       .concat([1,2,3].map(n => ({ id:`quebec-l${n}`, name:`Line ${n}`, site_id:"quebec", line_no:n })));
   const rnd = s => { let x = Math.sin(s) * 10000; return x - Math.floor(x); };
-  const perHour = (dayIdx, h) => (h >= 7 && h < 23) ? Math.round(9 + rnd(dayIdx * 31 + h) * 6) : (h < 3 ? Math.round(rnd(h + dayIdx) * 4) : 0);
-  const nowH = Number(new Intl.DateTimeFormat("en-US", { timeZone: PLANT_TZ, hour: "numeric", hourCycle: "h23" }).format(new Date()));
-  const dayTotal = i => Array.from({ length: 24 }, (_, h) => perHour(i, h)).reduce((a, b) => a + b, 0);
-  const todaySoFar = Array.from({ length: nowH + 1 }, (_, h) => perHour(0, h)).reduce((a, b) => a + b, 0);
+  const di = id => devs.findIndex(d => d.id === id) + 1;
+  const perHour = (dev, day, h) => (h >= 6 && h < 22) ? Math.round(2 + rnd(di(dev) * 97 + day * 31 + h) * 3) : 0;
+  const nowH = () => Number(new Intl.DateTimeFormat("en-US", { timeZone: PLANT_TZ, hour:"numeric", hourCycle:"h23" }).format(new Date()));
+  const pick = (site, dev) => devs.filter(d => (!site || d.site_id === site) && (!dev || d.id === dev)).map(d => d.id);
+  const dayTotal = (ids, day, upto = 23) => ids.reduce((a, id) => a + Array.from({ length: upto + 1 }, (_, h) => perHour(id, day, h)).reduce((x, y) => x + y, 0), 0);
+  const lastSeen = id => id === "quebec-l3" ? new Date(Date.now() - 95 * 60000).toISOString()
+                       : new Date(Date.now() - (60 + di(id) * 25) * 1000).toISOString();
   return {
-    pallet_kpis: () => [{ today: todaySoFar, this_hour: perHour(0, nowH), yesterday: dayTotal(1),
-                          last_7d: todaySoFar + [1,2,3,4,5,6].reduce((a, i) => a + dayTotal(i), 0) }],
-    pallet_hourly: ({ p_day }) => {
-      const off = Math.round((new Date(plantDate(new Date())) - new Date(p_day)) / 86400000);
-      return Array.from({ length: 24 }, (_, h) => ({ hr: h, pallets: off === 0 && h > nowH ? 0 : off < 0 ? 0 : perHour(off, h) }));
-    },
-    pallet_daily: ({ p_days }) => Array.from({ length: p_days }, (_, k) => {
-      const i = p_days - 1 - k; const d = new Date(Date.now() - i * 86400000);
-      return { day: plantDate(d), pallets: i === 0 ? todaySoFar : dayTotal(i) };
-    }),
-    devices: () => [{ id: "line1", name: "Palletizer - Line 1", last_seen: new Date(Date.now() - 140000).toISOString() }],
-    recent: () => Array.from({ length: 15 }, (_, i) => ({ seq: 48210 - i, device_id: "line1",
-                    ts: new Date(Date.now() - (i * 260 + 90) * 1000).toISOString() }))
+    sites: sitesD, devices: devs,
+    pallet_kpis: ({ p_site, p_device }) => { const ids = pick(p_site, p_device), h = nowH();
+      return [{ today: dayTotal(ids, 0, h), this_hour: ids.reduce((a, id) => a + perHour(id, 0, h), 0),
+                yesterday: dayTotal(ids, 1), last_7d: dayTotal(ids, 0, h) + [1,2,3,4,5,6].reduce((a, d) => a + dayTotal(ids, d), 0) }]; },
+    pallet_hourly: ({ p_day, p_site, p_device }) => { const ids = pick(p_site, p_device);
+      const off = Math.round((new Date(plantDate(new Date(), PLANT_TZ)) - new Date(p_day)) / 86400000);
+      return Array.from({ length: 24 }, (_, h) => ({ hr: h,
+        pallets: off < 0 || (off === 0 && h > nowH()) ? 0 : ids.reduce((a, id) => a + perHour(id, off, h), 0) })); },
+    pallet_daily: ({ p_days, p_site, p_device }) => { const ids = pick(p_site, p_device);
+      return Array.from({ length: p_days }, (_, k) => { const i = p_days - 1 - k;
+        return { day: plantDate(new Date(Date.now() - i * 86400000), PLANT_TZ), pallets: i === 0 ? dayTotal(ids, 0, nowH()) : dayTotal(ids, i) }; }); },
+    pallet_line_summary: () => devs.map(d => ({ device_id: d.id, line_name: d.name, line_no: d.line_no, site_id: d.site_id,
+      site_name: sitesD.find(s => s.id === d.site_id).name, last_seen: lastSeen(d.id),
+      today: dayTotal([d.id], 0, nowH()), this_hour: perHour(d.id, 0, nowH()), yesterday: dayTotal([d.id], 1) })),
+    recent: (site, dev) => { const ids = pick(site, dev);
+      return Array.from({ length: 15 }, (_, i) => ({ seq: 12000 - i * 3, device_id: ids[i % ids.length],
+        ts: new Date(Date.now() - (i * 140 + 40) * 1000).toISOString() })); }
   };
 })();
 </script>
