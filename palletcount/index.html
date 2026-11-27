@@ -197,7 +197,15 @@ if (DEMO) {
     $("loginMsg").textContent = "Sending…";
     const { error } = await sb.auth.signInWithOtp({ email,
       options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
-    $("loginMsg").textContent = error ? "This email isn't authorized. Contact Keya Supply." : "Check your inbox for the sign-in link.";
+    if (!error) { $("loginMsg").textContent = "Check your inbox (and spam) for the sign-in link."; return; }
+    console.error(error);
+    const msg = (error.message || "").toLowerCase();
+    if (error.status === 429 || msg.includes("rate limit") || msg.includes("security purposes"))
+      $("loginMsg").textContent = "Too many sign-in emails were requested. Please wait a few minutes and try again.";
+    else if (msg.includes("signup") || msg.includes("signups") || msg.includes("not found") || msg.includes("not allowed"))
+      $("loginMsg").textContent = "This email isn't authorized. Contact Keya Supply.";
+    else
+      $("loginMsg").textContent = "Could not send the email: " + error.message;
   };
   $("signOut").onclick = () => sb.auth.signOut();
 }
