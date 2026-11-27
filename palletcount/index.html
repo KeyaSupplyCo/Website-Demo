@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pallet Count | Keya Supply Co.</title>
+<meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1b2430; --muted:#6b7684; --line:#e3e6ea;
+          --accent:#1f6feb; --ok:#1a7f37; --warn:#bf8700; --bad:#cf222e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .sub { color:var(--muted); font-size:14px; }
+  header .spacer { flex:1; }
+  button, input { font:inherit; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:14px; }
+  .kpi .label { color:var(--muted); font-size:13px; }
+  .kpi .value { font-size:34px; font-weight:650; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .status { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted); margin-bottom:14px; flex-wrap:wrap; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .grid2 { display:grid; grid-template-columns:3fr 2fr; gap:14px; margin-bottom:14px; }
+  @media (max-width:800px){ .grid2 { grid-template-columns:1fr; } }
+  .card h2 { font-size:15px; margin:0 0 12px; font-weight:600; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .card h2 input { font-size:13px; padding:3px 6px; border:1px solid var(--line); border-radius:5px; }
+  .chart { position:relative; height:260px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  td.num { font-variant-numeric:tabular-nums; }
+  #login { max-width:380px; margin:80px auto; }
+  #login input { width:100%; padding:10px; border:1px solid var(--line); border-radius:6px; margin:10px 0; }
+  #login p { color:var(--muted); font-size:14px; }
+  .hidden { display:none !important; }
+  .foot { color:var(--muted); font-size:12px; text-align:center; margin:18px 0 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Keya Supply Co.</h1><span class="sub" id="plantName">Pallet Count</span>
+  <span class="spacer"></span>
+  <button class="ghost hidden" id="signOut">Sign out</button>
+</header>
+
+<section id="login" class="card hidden">
+  <h2>Sign in to view pallet counts</h2>
+  <p>Enter your email and we'll send you a sign-in link.</p>
+  <input type="email" id="email" placeholder="you@company.com" autocomplete="email">
+  <button id="sendLink" style="width:100%">Email me a sign-in link</button>
+  <p id="loginMsg"></p>
+</section>
+
+<main id="app" class="hidden">
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Loading…</span></div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="label">Today</div><div class="value" id="kToday">–</div></div>
+    <div class="card kpi"><div class="label">This hour</div><div class="value" id="kHour">–</div></div>
+    <div class="card kpi"><div class="label">Yesterday</div><div class="value" id="kYest">–</div></div>
+    <div class="card kpi"><div class="label">Last 7 days</div><div class="value" id="k7d">–</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Pallets per hour <input type="date" id="day"></h2>
+      <div class="chart"><canvas id="hourly"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Pallets per day (last 14 days)</h2>
+      <div class="chart"><canvas id="daily"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Most recent pallets</h2>
+    <table><thead><tr><th>#</th><th>Time</th><th>Line</th></tr></thead><tbody id="recent"></tbody></table>
+  </div>
+  <div class="foot">Updates automatically every minute · Times shown in plant time</div>
+</main>
+
+<script>
+// ===================== CONFIG =====================
+const SUPABASE_URL = "https://pxdtmedpuxgqpmjlsbgq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_nKPdvmuBpG8ZbvswJEIOEw_FoPRByay";   // public key; data is protected by sign-in
+const PLANT_TZ     = "America/Toronto";
+const PLANT_NAME   = "Pallet Count";
+// Add ?demo to the URL to preview with sample data (no sign-in needed)
+// ==================================================
+
+const DEMO = new URLSearchParams(location.search).has("demo") || SUPABASE_URL.includes("YOUR-PROJECT");
+const $ = id => document.getElementById(id);
+const fmtNum = n => Number(n ?? 0).toLocaleString();
+const plantDate = d => new Intl.DateTimeFormat("en-CA", { timeZone: PLANT_TZ }).format(d); // YYYY-MM-DD
+const plantTime = d => new Intl.DateTimeFormat("en-US", { timeZone: PLANT_TZ, month:"short", day:"numeric",
+                         hour:"numeric", minute:"2-digit", second:"2-digit" }).format(d);
+$("plantName").textContent = PLANT_NAME;
+$("day").value = plantDate(new Date());
+
+const sb = DEMO ? null : supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let hourlyChart, dailyChart, timer;
+
+// ---------- data access (real or demo) ----------
+async function rpc(fn, args) {
+  if (DEMO) return demo[fn](args);
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+async function getDevices() {
+  if (DEMO) return demo.devices();
+  const { data, error } = await sb.from("devices").select("id,name,last_seen,last_total").order("id");
+  if (error) throw error; return data;
+}
+async function getRecent() {
+  if (DEMO) return demo.recent();
+  const { data, error } = await sb.from("pallet_events").select("seq,ts,device_id").order("ts", { ascending:false }).limit(15);
+  if (error) throw error; return data;
+}
+
+// ---------- rendering ----------
+function barChart(canvas, existing, labels, values, color) {
+  if (existing) { existing.data.labels = labels; existing.data.datasets[0].data = values; existing.update(); return existing; }
+  return new Chart(canvas, {
+    type: "bar",
+    data: { labels, datasets: [{ data: values, backgroundColor: color, borderRadius: 3, maxBarThickness: 28 }] },
+    options: { maintainAspectRatio:false, plugins:{ legend:{ display:false },
+               tooltip:{ callbacks:{ label: c => `${fmtNum(c.parsed.y)} pallets` } } },
+               scales:{ y:{ beginAtZero:true, ticks:{ precision:0 }, grid:{ color:"#eef0f3" } }, x:{ grid:{ display:false } } } }
+  });
+}
+
+async function refresh() {
+  try {
+    const [kpi] = await rpc("pallet_kpis", { p_tz: PLANT_TZ });
+    $("kToday").textContent = fmtNum(kpi?.today);
+    $("kHour").textContent  = fmtNum(kpi?.this_hour);
+    $("kYest").textContent  = fmtNum(kpi?.yesterday);
+    $("k7d").textContent    = fmtNum(kpi?.last_7d);
+
+    const hourly = await rpc("pallet_hourly", { p_day: $("day").value, p_tz: PLANT_TZ });
+    const hLabels = hourly.map(r => { const h = r.hr % 12 || 12; return `${h}${r.hr < 12 ? "a" : "p"}`; });
+    hourlyChart = barChart($("hourly"), hourlyChart, hLabels, hourly.map(r => r.pallets), "#1f6feb");
+
+    const daily = await rpc("pallet_daily", { p_days: 14, p_tz: PLANT_TZ });
+    const dLabels = daily.map(r => new Date(r.day + "T12:00:00").toLocaleDateString("en-US", { month:"short", day:"numeric" }));
+    dailyChart = barChart($("daily"), dailyChart, dLabels, daily.map(r => r.pallets), "#5b8def");
+
+    const devices = await getDevices();
+    const names = Object.fromEntries(devices.map(d => [d.id, d.name]));
+    const parts = devices.map(d => {
+      const mins = d.last_seen ? (Date.now() - new Date(d.last_seen)) / 60000 : Infinity;
+      const state = mins <= 12 ? ["Online", "var(--ok)"] : mins <= 60 ? ["Delayed", "var(--warn)"] : ["Offline", "var(--bad)"];
+      return { text: `${d.name}: ${state[0]}` + (d.last_seen ? ` · last update ${plantTime(new Date(d.last_seen))}` : " · never connected"), color: state[1] };
+    });
+    $("dot").style.background = parts[0]?.color || "var(--muted)";
+    $("statusText").textContent = parts.map(p => p.text).join("   |   ") || "No counters registered";
+
+    const recent = await getRecent();
+    $("recent").innerHTML = recent.map(r =>
+      `<tr><td class="num">${fmtNum(r.seq)}</td><td>${plantTime(new Date(r.ts))}</td><td>${names[r.device_id] || r.device_id}</td></tr>`
+    ).join("") || `<tr><td colspan="3">No pallets yet</td></tr>`;
+  } catch (e) {
+    console.error(e);
+    $("dot").style.background = "var(--bad)";
+    $("statusText").textContent = "Could not load data: " + (e.message || e);
+  }
+}
+
+function showApp() {
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  if (!DEMO) $("signOut").classList.remove("hidden");
+  refresh(); clearInterval(timer); timer = setInterval(refresh, 60000);
+}
+function showLogin() {
+  clearInterval(timer);
+  $("app").classList.add("hidden"); $("signOut").classList.add("hidden"); $("login").classList.remove("hidden");
+}
+
+$("day").addEventListener("change", refresh);
+
+if (DEMO) {
+  $("plantName").textContent = PLANT_NAME + " (demo data)";
+  showApp();
+} else {
+  sb.auth.onAuthStateChange((_evt, session) => session ? showApp() : showLogin());
+  sb.auth.getSession().then(({ data }) => data.session ? showApp() : showLogin());
+  $("sendLink").onclick = async () => {
+    const email = $("email").value.trim();
+    if (!email) return;
+    $("loginMsg").textContent = "Sending…";
+    const { error } = await sb.auth.signInWithOtp({ email,
+      options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+    $("loginMsg").textContent = error ? "This email isn't authorized. Contact Keya Supply." : "Check your inbox for the sign-in link.";
+  };
+  $("signOut").onclick = () => sb.auth.signOut();
+}
+
+// ---------- demo data ----------
+const demo = (() => {
+  const rnd = s => { let x = Math.sin(s) * 10000; return x - Math.floor(x); };
+  const perHour = (dayIdx, h) => (h >= 7 && h < 23) ? Math.round(9 + rnd(dayIdx * 31 + h) * 6) : (h < 3 ? Math.round(rnd(h + dayIdx) * 4) : 0);
+  const nowH = Number(new Intl.DateTimeFormat("en-US", { timeZone: PLANT_TZ, hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  const dayTotal = i => Array.from({ length: 24 }, (_, h) => perHour(i, h)).reduce((a, b) => a + b, 0);
+  const todaySoFar = Array.from({ length: nowH + 1 }, (_, h) => perHour(0, h)).reduce((a, b) => a + b, 0);
+  return {
+    pallet_kpis: () => [{ today: todaySoFar, this_hour: perHour(0, nowH), yesterday: dayTotal(1),
+                          last_7d: todaySoFar + [1,2,3,4,5,6].reduce((a, i) => a + dayTotal(i), 0) }],
+    pallet_hourly: ({ p_day }) => {
+      const off = Math.round((new Date(plantDate(new Date())) - new Date(p_day)) / 86400000);
+      return Array.from({ length: 24 }, (_, h) => ({ hr: h, pallets: off === 0 && h > nowH ? 0 : off < 0 ? 0 : perHour(off, h) }));
+    },
+    pallet_daily: ({ p_days }) => Array.from({ length: p_days }, (_, k) => {
+      const i = p_days - 1 - k; const d = new Date(Date.now() - i * 86400000);
+      return { day: plantDate(d), pallets: i === 0 ? todaySoFar : dayTotal(i) };
+    }),
+    devices: () => [{ id: "line1", name: "Palletizer - Line 1", last_seen: new Date(Date.now() - 140000).toISOString() }],
+    recent: () => Array.from({ length: 15 }, (_, i) => ({ seq: 48210 - i, device_id: "line1",
+                    ts: new Date(Date.now() - (i * 260 + 90) * 1000).toISOString() }))
+  };
+})();
+</script>
+</body>
+</html>
