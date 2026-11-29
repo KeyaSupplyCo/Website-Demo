@@ -5,129 +5,155 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pallet Count | Keya Supply Co.</title>
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
-:root { --bg:#f5f6f8; --card:#fff; --ink:#1b2430; --muted:#6b7684; --line:#e3e6ea; --accent:#1f6feb;
-        --ok:#1a7f37; --warn:#bf8700; --bad:#cf222e; --off:#98a2b3; --sel:#eef4ff; }
+/* ---------- theme: light (default) and dark; every colour comes from these variables ---------- */
+:root { --bg:#f4f6f9; --card:#ffffff; --ink:#101828; --ink2:#344054; --muted:#667085; --line:#e4e7ec; --soft:#f2f4f7; --hover:#f7f9fc;
+        --input:#ffffff; --accent:#1f6feb; --accent-soft:#e8f0fe; --ok:#12a150; --warn:#c27a00; --bad:#d92d20; --off:#98a2b3; --sel:#eaf2ff;
+        --shadow:0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06); --chart-grid:#eef0f3; --chart-ink:#667085; color-scheme:light; }
+body.dark { --bg:#0b1220; --card:#111a2e; --ink:#e8edf7; --ink2:#c9d3e6; --muted:#93a1bb; --line:#22304d; --soft:#18233b; --hover:#152038;
+        --input:#0f1729; --accent:#4c8dff; --accent-soft:#16284a; --ok:#34c26a; --warn:#e5a52a; --bad:#f2554a; --off:#5d6b85; --sel:#16284a;
+        --shadow:0 1px 2px rgba(0,0,0,.35); --chart-grid:#1f2b45; --chart-ink:#a7b4cc; color-scheme:dark; }
 * { box-sizing:border-box; }
-body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
+body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); font-size:14px;
+       -webkit-font-smoothing:antialiased; transition:background .2s, color .2s; }
 button, input, select { font:inherit; }
-button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:7px 13px; cursor:pointer; white-space:nowrap; }
-button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
-button.small { padding:3px 9px; font-size:12.5px; }
-button.link { background:none; color:var(--accent); padding:0; font-size:13px; }
+button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:7px 14px; cursor:pointer; white-space:nowrap; font-weight:500; transition:filter .15s, background .15s; }
+button:hover { filter:brightness(1.07); }
+button.ghost { background:var(--card); color:var(--ink2); border:1px solid var(--line); } button.ghost:hover { background:var(--hover); filter:none; }
+button.small { padding:4px 10px; font-size:12.5px; border-radius:7px; }
+button.link { background:none; color:var(--accent); padding:0; font-size:13px; font-weight:500; } button.link:hover { text-decoration:underline; }
 button.danger { background:var(--bad); }
 button.danger-t { color:var(--bad); margin-left:4px; }
-button:disabled { opacity:.5; cursor:default; }
-input, select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
-header { background:var(--card); border-bottom:1px solid var(--line); padding:0 22px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; min-height:56px; position:sticky; top:0; z-index:5; }
-header h1 { font-size:17px; margin:0; font-weight:650; white-space:nowrap; }
+button:disabled { opacity:.5; cursor:default; filter:none; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+input, select { padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:var(--input); color:var(--ink); }
+code { font-size:12px; background:var(--soft); padding:1px 6px; border-radius:5px; color:var(--ink2); }
+/* header */
+header { background:var(--card); border-bottom:1px solid var(--line); padding:0 24px; display:flex; align-items:center; gap:22px; flex-wrap:wrap; min-height:60px;
+         position:sticky; top:0; z-index:5; box-shadow:var(--shadow); }
+header h1 { font-size:18px; margin:0; font-weight:700; white-space:nowrap; display:flex; align-items:center; gap:10px; letter-spacing:-.01em; }
+#brandLogo { max-height:40px; max-width:220px; display:block; border-radius:6px; }
+body.dark #brandLogo { background:#fff; padding:3px 8px; }
 nav { display:flex; gap:2px; align-self:stretch; flex-wrap:wrap; }
-nav button { background:none; color:var(--muted); border:0; border-bottom:2px solid transparent; border-radius:0; padding:0 12px; font-weight:500; min-height:56px; }
-nav button.on { color:var(--ink); border-bottom-color:var(--accent); }
-nav button .cnt { background:var(--bad); color:#fff; border-radius:9px; font-size:11px; padding:1px 6px; margin-left:4px; }
+nav button { background:none; color:var(--muted); border:0; border-bottom:2px solid transparent; border-radius:0; padding:0 13px; font-weight:500; min-height:60px; }
+nav button:hover { color:var(--ink); filter:none; }
+nav button.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+nav button .cnt { background:var(--bad); color:#fff; border-radius:9px; font-size:11px; padding:1px 6px; margin-left:5px; font-weight:600; }
 header .sp { flex:1; }
-header h1 { display:flex; align-items:center; gap:10px; }
-#brandLogo { max-height:36px; max-width:200px; display:block; }
-#gearBtn { font-size:17px; line-height:1; padding:4px 9px; } #gearBtn.on { background:var(--sel); border-color:var(--accent); }
-.hist { gap:8px; flex-wrap:wrap; } .hist label { display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--muted); } .hist input[type=date] { padding:3px 6px; }
-.brandgrid { display:grid; grid-template-columns:1fr 1fr; gap:28px; } @media (max-width:800px) { .brandgrid { grid-template-columns:1fr; } }
-.logoPrev { border:1px dashed var(--line); border-radius:8px; height:90px; display:flex; align-items:center; justify-content:center; margin:10px 0; background:#fafbfc; }
-.logoPrev img { max-height:70px; max-width:90%; }
 .who { color:var(--muted); font-size:13px; display:flex; align-items:center; gap:8px; }
-.badge { font-size:11px; padding:2px 7px; border-radius:10px; background:#eef0f3; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
-.badge.admin { background:#e7f0ff; color:var(--accent); } .badge.operator { background:#e8f5ec; color:var(--ok); }
-.badge.low { background:#fdecec; color:var(--bad); } .badge.warn { background:#fff4d6; color:#8a5a00; } .badge.est { background:#fff4d6; color:#8a5a00; }
-main { max-width:1200px; margin:0 auto; padding:18px 20px; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; min-width:0; }
-.card h2 { font-size:15px; margin:0 0 12px; font-weight:600; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.iconbtn { font-size:16px; line-height:1; padding:6px 9px; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; }
+.iconbtn.on { background:var(--sel); border-color:var(--accent); color:var(--accent); }
+/* badges */
+.badge { font-size:11px; padding:2px 8px; border-radius:10px; background:var(--soft); color:var(--ink2); text-transform:uppercase; letter-spacing:.04em; font-weight:600; white-space:nowrap; }
+.badge.admin { background:var(--accent-soft); color:var(--accent); } .badge.operator { background:rgba(18,161,80,.12); color:var(--ok); }
+.badge.low { background:rgba(217,45,32,.12); color:var(--bad); } .badge.warn, .badge.est { background:rgba(194,122,0,.14); color:var(--warn); }
+.badge.cat-strap { background:rgba(31,111,235,.12); color:var(--accent); } .badge.cat-blank { background:rgba(194,122,0,.14); color:var(--warn); }
+.badge.cat-other { background:rgba(124,58,237,.12); color:#7c3aed; } body.dark .badge.cat-other { color:#b69cff; }
+.badge.planned { background:rgba(18,161,80,.12); color:var(--ok); } .badge.break { background:rgba(124,58,237,.12); color:#7c3aed; } body.dark .badge.break { color:#b69cff; }
+/* layout */
+main { max-width:1240px; margin:0 auto; padding:20px 24px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; min-width:0; box-shadow:var(--shadow); }
+.card h2 { font-size:15px; margin:0 0 12px; font-weight:650; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
 .card h2 .hint { font-weight:400; color:var(--muted); font-size:13px; }
-.card h2 .tools { display:flex; gap:6px; align-items:center; font-weight:400; }
-.toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
-.toolbar label { color:var(--muted); font-size:13px; }
+.card h2 .tools { display:flex; gap:6px; align-items:center; font-weight:400; flex-wrap:wrap; }
+.toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+.toolbar label { color:var(--muted); font-size:13px; font-weight:500; }
 .toolbar .status { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted); }
-.seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; background:#fff; }
-.seg button { background:#fff; color:var(--muted); border-radius:0; padding:6px 11px; border-right:1px solid var(--line); }
-.seg button:last-child { border-right:0; } .seg button.on { background:var(--ink); color:#fff; }
-.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:14px; }
-.kpi .label { color:var(--muted); font-size:13px; }
-.kpi .value { font-size:32px; font-weight:650; margin-top:4px; font-variant-numeric:tabular-nums; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--card); }
+.seg button { background:var(--card); color:var(--muted); border-radius:0; padding:6px 12px; border-right:1px solid var(--line); }
+.seg button:last-child { border-right:0; } .seg button.on { background:var(--ink); color:var(--card); } .seg button:hover:not(.on) { background:var(--hover); filter:none; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; margin-bottom:16px; }
+.kpi .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+.kpi .value { font-size:32px; font-weight:700; margin-top:6px; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
 .kpi .sub { color:var(--muted); font-size:13px; margin-top:3px; }
 .kpi .mini { display:flex; gap:12px; margin-top:6px; font-size:12.5px; color:var(--muted); }
 .kpi .mini b { color:var(--ink); }
-.prog { height:7px; background:#eef0f3; border-radius:5px; overflow:hidden; margin-top:8px; }
+.prog { height:7px; background:var(--soft); border-radius:5px; overflow:hidden; margin-top:8px; }
 .prog > div { height:100%; border-radius:5px; }
-.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
-.grid3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-bottom:14px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.grid3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-bottom:16px; }
 @media (max-width:900px){ .grid2, .grid3 { grid-template-columns:1fr; } }
-.mb { margin-bottom:14px; }
+.mb { margin-bottom:16px; }
 .chart { position:relative; height:260px; }
+/* tables */
 .tw { overflow-x:auto; }
 table { width:100%; border-collapse:collapse; font-size:14px; }
-th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
-th { color:var(--muted); font-weight:500; white-space:nowrap; font-size:13px; }
+th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+th { color:var(--muted); font-weight:600; white-space:nowrap; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+tbody tr:hover td { background:var(--hover); }
+tbody tr:last-child td { border-bottom:0; }
 td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 td.neg { color:var(--bad); font-weight:600; }
-td.act { white-space:nowrap; text-align:right; } td.act button { margin-left:4px; }
-td code { font-size:12px; background:#f3f4f6; padding:1px 5px; border-radius:4px; }
-.click tbody tr[data-site] { cursor:pointer; } .click tbody tr[data-site]:hover { background:#f8f9fb; }
-tr.sel { background:var(--sel); } tr.site td { background:#fafbfc; font-weight:600; } tr.inactive td { color:#aaa; }
+td.act { white-space:nowrap; text-align:right; } td.act button, td.act select { margin-left:4px; }
+select.more { padding:4px 6px; font-size:12.5px; border-radius:7px; color:var(--ink2); width:84px; }
+.click tbody tr[data-site] { cursor:pointer; }
+tr.sel td { background:var(--sel) !important; } tr.site td { background:var(--soft); font-weight:600; } tr.inactive td { color:var(--off); }
 .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; vertical-align:middle; }
+.lname { display:inline-flex; align-items:center; gap:8px; font-weight:600; } .lname i { width:10px; height:10px; border-radius:3px; display:inline-block; flex:none; }
 .muted { color:var(--muted); font-size:13px; }
-.empty { color:var(--muted); padding:16px 4px; text-align:center; }
-.andon { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
-.lt { border-radius:10px; padding:10px 12px; color:#fff; cursor:pointer; }
-.lt.running { background:#1a7f37; } .lt.stopped { background:#cf222e; } .lt.offline { background:#475467; } .lt.off_shift { background:#98a2b3; }
+.empty { color:var(--muted); padding:18px 4px; text-align:center; }
+/* line board */
+.andon { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:12px; }
+.lt { border-radius:12px; padding:12px 14px; color:#fff; cursor:pointer; transition:transform .12s; } .lt:hover { transform:translateY(-1px); }
+.lt.running { background:linear-gradient(135deg,#12a150,#0e8a44); } .lt.stopped { background:linear-gradient(135deg,#e0392d,#c22a1f); }
+.lt.offline { background:linear-gradient(135deg,#526079,#3f4b61); } .lt.off_shift { background:linear-gradient(135deg,#98a2b3,#838da0); }
 .lt .nm { font-weight:700; } .lt .st { font-size:12.5px; opacity:.95; }
-.lt .cnt { font-size:26px; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums; } .lt .cnt small { font-size:13px; font-weight:500; opacity:.9; }
+.lt .cnt { font-size:28px; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums; } .lt .cnt small { font-size:13px; font-weight:500; opacity:.9; }
 .lt .pb { height:5px; background:rgba(255,255,255,.3); border-radius:4px; margin-top:5px; overflow:hidden; } .lt .pb > div { height:100%; background:#fff; }
-.lt .ft { display:flex; justify-content:space-between; font-size:12px; margin-top:5px; opacity:.95; }
-.bars .row { display:grid; grid-template-columns:150px 1fr 60px; gap:8px; align-items:center; margin:7px 0; font-size:13.5px; }
+.lt .ft { display:flex; justify-content:space-between; font-size:12px; margin-top:6px; opacity:.95; }
+.bars .row { display:grid; grid-template-columns:150px 1fr 60px; gap:8px; align-items:center; margin:8px 0; font-size:13.5px; }
 .bars .row .prog { margin:0; height:9px; }
-.alert { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+.alert { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
 .alert:last-child { border-bottom:0; }
-.linecard { margin-bottom:14px; }
-.linecard h2 .sub { font-weight:400; color:var(--muted); font-size:13px; }
-.pills { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
-.pills button { background:#fff; color:var(--muted); border:1px solid var(--line); border-radius:16px; padding:5px 13px; }
-.pills button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
-.addrow { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); }
-#login { max-width:380px; margin:80px auto; } #login input { width:100%; padding:10px; margin:6px 0; }
+/* raw materials: one colour per line */
+.linecard { margin-bottom:16px; border-left:5px solid var(--lc, var(--accent)); padding-top:0; overflow:hidden; }
+.linecard > h2 { margin:0 -20px 10px; padding:13px 20px; background:linear-gradient(90deg, color-mix(in srgb, var(--lc) 14%, var(--card)), var(--card) 75%); border-bottom:1px solid var(--line); }
+.linecard > h2 .ln { color:var(--lc); font-size:16px; } body.dark .linecard > h2 .ln { color:color-mix(in srgb, var(--lc) 60%, #fff); }
+.linecard h2 .sub { font-weight:400; color:var(--muted); font-size:13px; margin-left:6px; }
+/* setup */
+.pills { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+.pills button { background:var(--card); color:var(--ink2); border:1px solid var(--line); border-radius:18px; padding:6px 14px; }
+.pills button:hover { background:var(--hover); filter:none; }
+.pills button.on { background:var(--ink); color:var(--card); border-color:var(--ink); }
+.addrow { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); }
+.hist { gap:8px; flex-wrap:wrap; } .hist label { display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--muted); } .hist input[type=date] { padding:4px 7px; }
+.brandgrid { display:grid; grid-template-columns:1fr 1fr; gap:28px; } @media (max-width:800px) { .brandgrid { grid-template-columns:1fr; } }
+.logoPrev { border:1px dashed var(--line); border-radius:10px; height:96px; display:flex; align-items:center; justify-content:center; margin:10px 0; background:var(--soft); }
+.logoPrev img { max-height:72px; max-width:90%; }
+.field { margin-bottom:12px; } .field > label { display:block; font-size:13px; color:var(--muted); margin-bottom:5px; font-weight:500; }
+.brk { display:grid; grid-template-columns:1fr 132px 132px 32px; gap:6px; margin-bottom:6px; align-items:center; } .brk input { width:100%; }
+/* sign-in */
+#login { max-width:400px; margin:90px auto; padding:28px; } #login input { width:100%; padding:10px; margin:6px 0; } #login h2 { font-size:20px; }
 .hidden { display:none !important; }
-.foot { color:var(--muted); font-size:12px; text-align:center; margin:18px 0 6px; }
-dialog { border:0; border-radius:12px; padding:0; width:min(500px, 94vw); box-shadow:0 10px 40px rgba(0,0,0,.25); }
-dialog::backdrop { background:rgba(20,25,35,.45); }
-dialog form { padding:20px; max-height:86vh; overflow:auto; }
-dialog h3 { margin:0 0 4px; font-size:17px; }
-dialog .sub { color:var(--muted); font-size:13px; margin-bottom:14px; }
+.foot { color:var(--muted); font-size:12px; text-align:center; margin:20px 0 6px; }
+/* dialogs */
+dialog { border:1px solid var(--line); border-radius:14px; padding:0; width:min(500px, 94vw); box-shadow:0 20px 50px rgba(0,0,0,.3); background:var(--card); color:var(--ink); }
+dialog::backdrop { background:rgba(10,15,25,.5); }
+dialog form { padding:22px; max-height:86vh; overflow:auto; }
+dialog h3 { margin:0 0 4px; font-size:18px; }
+dialog .sub { color:var(--muted); font-size:13px; margin-bottom:16px; }
 dialog .field { margin-bottom:12px; } dialog .field label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
 dialog .field input:not([type=checkbox]), dialog .field select { width:100%; }
-dialog .preview { background:#f6f8fa; border-radius:8px; padding:9px 11px; font-size:14px; margin-bottom:12px; min-height:18px; }
+dialog .preview { background:var(--soft); border-radius:8px; padding:10px 12px; font-size:14px; margin-bottom:12px; min-height:18px; }
 dialog .err { color:var(--bad); font-size:13px; margin-bottom:10px; min-height:16px; }
 dialog .btns { display:flex; justify-content:flex-end; gap:8px; }
 dialog pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:12.5px; overflow-x:auto; }
 .days { display:flex; gap:6px; flex-wrap:wrap; }
-dialog.wide { width:min(700px, 95vw); }
+dialog.wide { width:min(720px, 95vw); }
 dialog.wide form { display:grid; grid-template-columns:1fr 1fr; column-gap:16px; align-items:end; }
 dialog.wide form > :not(.field) { grid-column:1 / -1; } .days label { display:flex; gap:3px; align-items:center; color:var(--ink) !important; }
 body:not(.can-op) .op-only { display:none !important; }
 body:not(.is-admin) .admin-only { display:none !important; }
-/* TV mode: Overview full screen */
+/* TV mode: Overview full screen; colours follow the TV setting (dark or light) */
 body.tv header, body.tv .toolbar, body.tv .foot { display:none !important; }
-body.tv main { max-width:none; padding:16px; } body.tv { background:#0b1220; color:#e6ebf5; font-size:16px; }
-body.tv .card { background:#111a2e; border-color:#1d2a44; color:#e6ebf5; } body.tv .muted, body.tv .kpi .label, body.tv .kpi .sub { color:#9aa8c2; }
-body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } body.tv .prog { background:#1d2a44; }
-body.tv .alert { border-color:#1d2a44; } body.tv button.link { display:none; } body.tv .kpi .mini b { color:#fff; }
-/* TV light theme (Setup → Branding & TV, or ?theme=light) */
-body.tv.tv-light { background:var(--bg); color:var(--ink); }
-body.tv.tv-light .card { background:#fff; border-color:var(--line); color:var(--ink); }
-body.tv.tv-light .muted, body.tv.tv-light .kpi .label, body.tv.tv-light .kpi .sub { color:var(--muted); }
-body.tv.tv-light .prog { background:#e8ebef; } body.tv.tv-light .alert { border-color:var(--line); } body.tv.tv-light .kpi .mini b { color:var(--ink); }
-body.tv.tv-light #tvClock { color:var(--muted); }
-#tvLogo { position:fixed; bottom:6px; left:14px; max-height:30px; max-width:180px; opacity:.85; }
+body.tv main { max-width:none; padding:16px 16px 44px; } body.tv { font-size:16px; }
+body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } body.tv button.link { display:none; }
+#tvLogo { position:fixed; bottom:6px; left:14px; max-height:30px; max-width:180px; opacity:.9; }
 #tvExit { position:fixed; top:8px; right:10px; z-index:9; opacity:.3; } #tvExit:hover { opacity:1; }
-#tvClock { position:fixed; bottom:8px; right:14px; color:#9aa8c2; font-size:14px; }
+#tvClock { position:fixed; bottom:8px; right:14px; color:var(--muted); font-size:14px; }
 </style>
 </head>
 <body>
@@ -143,7 +169,8 @@ body.tv.tv-light #tvClock { color:var(--muted); }
   </nav>
   <span class="sp"></span>
   <span class="who hidden" id="who"><span id="whoEmail"></span><span class="badge" id="whoRole"></span></span>
-  <button class="ghost small admin-only hidden" id="gearBtn" title="Setup: lines, shifts, reasons, users, logo, TV">⚙</button>
+  <button class="ghost iconbtn hidden" id="themeBtn" title="Switch between light and dark">☾</button>
+  <button class="ghost iconbtn admin-only hidden" id="gearBtn" title="Settings">⚙</button>
   <button class="ghost small hidden" id="signOut">Sign out</button>
 </header>
 
@@ -154,6 +181,7 @@ body.tv.tv-light #tvClock { color:var(--muted); }
   <input type="password" id="password" placeholder="Password (optional)" autocomplete="current-password">
   <button id="signIn" style="width:100%;margin-top:6px">Sign in</button>
   <p id="loginMsg" class="muted"></p>
+  <p style="margin:14px 0 0;text-align:right"><button type="button" class="link" id="loginConn">Data connection</button></p>
 </section>
 
 <main id="app" class="hidden">
@@ -162,7 +190,6 @@ body.tv.tv-light #tvClock { color:var(--muted); }
     <span id="lineGrp"><label for="lineSel">Line</label> <select id="lineSel"></select></span>
     <div class="seg" id="periodSeg"><button data-p="today" class="on">Today</button><button data-p="yesterday">Yesterday</button><button data-p="7d">7 days</button><button data-p="30d">30 days</button></div>
     <span class="status">
-      <button class="small admin-only" id="addLineBtn" title="Add a line to the dashboard and set its speed, strap, blanks and stock">+ Add line</button>
       <select id="viewSel" title="Saved views"></select>
       <button class="ghost small" id="saveView" title="Save the current tab, site, line and period as a view">☆ Save view</button>
       <button class="ghost small" id="tvBtn" title="Full-screen Overview for a TV on the floor">TV mode</button>
@@ -217,15 +244,18 @@ body.tv.tv-light #tvClock { color:var(--muted); }
   <section id="tab-downtime" class="hidden">
     <div class="kpis">
       <div class="card kpi"><div class="label">Unplanned downtime</div><div class="value" id="dDown">–</div><div class="sub" id="dDownSub"></div></div>
-      <div class="card kpi"><div class="label">Stops</div><div class="value" id="dStops">–</div><div class="sub" id="dStopsSub"></div></div>
-      <div class="card kpi"><div class="label">Planned stops</div><div class="value" id="dPlanned">–</div><div class="sub">breaks, cleaning: not counted against OEE</div></div>
+      <div class="card kpi"><div class="label">Unplanned stops</div><div class="value" id="dStops">–</div><div class="sub" id="dStopsSub"></div></div>
+      <div class="card kpi"><div class="label">Planned downtime</div><div class="value" id="dPlanned">–</div><div class="sub" id="dPlannedSub">breaks, cleaning: not counted against OEE</div></div>
       <div class="card kpi"><div class="label">Rejected pallets</div><div class="value" id="dRej">–</div><div class="sub" id="dRejSub"></div></div>
     </div>
     <div class="grid2">
       <div class="card"><h2>Downtime by reason <span class="hint">unplanned</span></h2><div class="chart"><canvas id="cPareto"></canvas></div></div>
       <div class="card"><h2>Rejected pallets <span class="tools op-only"><button class="small" id="rejectBtn">+ Log rejected</button></span></h2><div class="tw" id="rejTbl"></div></div>
     </div>
-    <div class="card"><h2><span>Stops <span class="hint">no pallet for longer than the line's stop limit during a shift</span></span>
+    <div class="card mb"><h2><span>Planned downtime <span class="hint">shift breaks and stops given a planned reason · not counted against OEE</span></span>
+      <span class="tools"><button class="small ghost" id="planCsv">CSV</button></span></h2>
+      <div class="tw"><table><thead><tr><th>Line</th><th>Started</th><th>Ended</th><th class="n">Length</th><th>Type</th><th>Reason</th><th>Note</th><th></th></tr></thead><tbody id="planBody"></tbody></table></div></div>
+    <div class="card"><h2><span>Unplanned downtime <span class="hint">no pallet for longer than the line's stop limit during a shift</span></span>
       <span class="tools"><label class="muted"><input type="checkbox" id="untaggedOnly"> needs a reason only</label><button class="small ghost" id="stopsCsv">CSV</button>
         <button class="small ghost admin-only" id="stopsDelAll" title="Delete every stop in this list (e.g. test data)">Delete all listed</button><button class="small ghost admin-only" id="stopsDeleted">Deleted stops…</button></span></h2>
       <div class="tw"><table><thead><tr><th>Line</th><th>Started</th><th>Ended</th><th class="n">Length</th><th>Reason</th><th>Note</th><th></th></tr></thead><tbody id="stopsBody"></tbody></table></div></div>
@@ -260,13 +290,13 @@ body.tv.tv-light #tvClock { color:var(--muted); }
   <section id="tab-setup" class="hidden">
     <div class="pills" id="setupPills">
       <button data-s="lines" class="on">Lines</button><button data-s="shifts">Shifts</button><button data-s="reasons">Downtime reasons</button>
-      <button data-s="products">Products</button><button data-s="sites">Sites</button><button data-s="users">Users</button><button data-s="brand">Logo &amp; TV</button>
+      <button data-s="products">Products</button><button data-s="sites">Sites</button><button data-s="users">Users</button><button data-s="brand">Logo &amp; TV</button><button data-s="conn">Data connection</button>
     </div>
-    <div class="card" data-sec="lines"><h2>Lines <span class="hint">every D1 mini registered in Supabase · only lines on the dashboard are shown to users</span></h2>
-      <div class="tw"><table><thead><tr><th>Site</th><th>Line</th><th>Device ID</th><th>On dashboard</th><th>Making</th><th>Speed</th><th class="n">Target / hr</th><th class="n">Stop after</th><th>Last data</th><th></th></tr></thead><tbody id="setLines"></tbody></table></div>
-      <div class="addrow"><span class="muted">Register a new D1 mini:</span><select id="newLineSite"></select><input id="newLineName" placeholder="Line name (e.g. Line 5)"><input id="newLineNo" type="number" min="1" placeholder="Line #" style="width:90px"><button id="addLine">Register line</button></div></div>
+    <div class="card" data-sec="lines"><h2>Lines <span class="hint">every registered line counter · only lines added to the dashboard are shown to users</span></h2>
+      <div class="tw"><table><thead><tr><th>Line</th><th>Device ID</th><th>Status</th><th>Making</th><th class="n">Speed</th><th class="n">Target / hr</th><th class="n">Stop after</th><th>Last data</th><th></th></tr></thead><tbody id="setLines"></tbody></table></div>
+      <div class="addrow"><span class="muted">Register a new line counter:</span><select id="newLineSite"></select><input id="newLineName" placeholder="Line name (e.g. Line 5)"><input id="newLineNo" type="number" min="1" placeholder="Line #" style="width:90px"><button id="addLine">Register line</button></div></div>
     <div class="card hidden" data-sec="shifts"><h2>Shifts <span class="hint">planned production time · no shifts = 24/7</span></h2>
-      <div class="tw"><table><thead><tr><th>Site</th><th>Shift</th><th>Time</th><th>Days</th><th>Active</th><th></th></tr></thead><tbody id="setShifts"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Site</th><th>Shift</th><th>Time</th><th>Breaks (planned)</th><th>Days</th><th>Active</th><th></th></tr></thead><tbody id="setShifts"></tbody></table></div>
       <div class="addrow"><button id="addShift">Add shift…</button></div></div>
     <div class="card hidden" data-sec="reasons"><h2>Downtime reasons <span class="hint">planned reasons don't count against OEE</span></h2>
       <div class="tw"><table><thead><tr><th>Reason</th><th>Type</th><th>Active</th><th></th></tr></thead><tbody id="setReasons"></tbody></table></div>
@@ -276,17 +306,16 @@ body.tv.tv-light #tvClock { color:var(--muted); }
       <div class="addrow hidden"><select id="newProdSite"></select><input id="newProdName"><button id="addProd">Add product</button></div><p class="muted" style="margin:10px 0 0">Each line's product is created and changed in ⚙ Line settings.</p></div>
     <div class="card hidden" data-sec="sites"><h2>Sites</h2>
       <div class="tw"><table><thead><tr><th>Site</th><th>ID</th><th>Time zone</th><th>Active</th><th></th></tr></thead><tbody id="setSites"></tbody></table></div>
-      <div class="addrow"><input id="newSiteName" placeholder="New site name"><input id="newSiteTz" list="tzList" value="America/Toronto"><button id="addSite">Add site</button></div></div>
-    <div class="card hidden" data-sec="users"><h2>Users <span class="hint">admin: everything · operator: tag stops, log rejects, receive, ship, count · viewer: read only</span></h2>
+      <div class="addrow"><input id="newSiteName" placeholder="New site name"><span id="newSiteTzWrap"></span><button id="addSite">Add site</button></div></div>
+    <div class="card hidden" data-sec="users"><h2>Users</h2>
       <div class="tw"><table><thead><tr><th>Email</th><th>Role</th><th>Last sign-in</th></tr></thead><tbody id="setUsers"></tbody></table></div>
-      <p class="muted" style="margin:10px 0 0">Add a person in Supabase → Authentication → Users → Add user (tick Auto Confirm User). They appear here as a viewer.</p></div>
+      <p class="muted" style="margin:10px 0 0">New users appear here as Viewer. Change their role here.</p></div>
     <div class="card hidden" data-sec="brand"><h2>Logo &amp; TV <span class="hint">shown to everyone, also on the sign-in page</span></h2>
       <div class="brandgrid">
         <div>
-          <div class="field"><label for="brName">Company name (top left)</label><input id="brName" placeholder="Keya Supply Co." style="width:100%"></div>
+          <div class="field"><label for="brName">Company name (shown top left when there is no logo, and in the browser tab)</label><input id="brName" placeholder="Keya Supply Co." style="width:100%"></div>
           <div class="field"><label for="brFile">Logo: PNG, JPG or SVG (resized to fit the header)</label><input type="file" id="brFile" accept="image/png,image/jpeg,image/svg+xml,image/webp"></div>
-          <div class="logoPrev"><span id="brNoLogo" class="muted">No logo: the company name is shown</span><img id="brPrev" class="hidden" alt=""></div>
-          <label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="brShowName"> show the company name next to the logo</label>
+          <div class="logoPrev"><span id="brNoLogo" class="muted">No logo yet: the company name is shown instead</span><img id="brPrev" class="hidden" alt=""></div>
           <p><button class="small ghost" id="brRemove" type="button">Remove logo</button></p>
         </div>
         <div>
@@ -295,11 +324,15 @@ body.tv.tv-light #tvClock { color:var(--muted); }
         </div>
       </div>
       <div class="addrow"><button id="brSave">Save</button><span class="muted" id="brMsg"></span></div></div>
+    <div class="card hidden" data-sec="conn"><h2>Data connection <span class="hint">the database this dashboard reads</span></h2>
+      <div id="connInfo"></div>
+      <div class="addrow"><button id="connEdit">Change URL / key…</button><button class="ghost" id="connCheck">Check database</button></div>
+      <div id="connResult"></div></div>
   </section>
   <div class="foot" id="foot"></div>
 </main>
 <button id="tvExit" class="ghost small hidden">Exit TV</button><div id="tvClock" class="hidden"></div><img id="tvLogo" class="hidden" alt="">
-<datalist id="tzList"><option value="America/Toronto"><option value="America/New_York"><option value="America/Chicago"><option value="America/Denver"><option value="America/Los_Angeles"><option value="America/Halifax"><option value="America/Vancouver"></datalist>
+
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
 <script>
@@ -313,7 +346,10 @@ const DAYS_WARN    = 3;                                // inventory alert when d
 // Preview with sample data: add ?demo to the address. TV screen: ?tv=1 (optionally &site=chatham)
 // ====================================================================
 
-const DEMO = new URLSearchParams(location.search).has("demo") || SUPABASE_URL.includes("YOUR-PROJECT");
+// Connection: ⚙ Setup → Connection can save a different URL/key in THIS browser; otherwise the values above are used
+const CONN = (() => { try { return JSON.parse(localStorage.getItem("pc_conn") || "null"); } catch { return null; } })();
+const SB_URL = (CONN?.url || SUPABASE_URL).trim(), SB_KEY = (CONN?.key || SUPABASE_KEY).trim();
+const DEMO = new URLSearchParams(location.search).has("demo") || SB_URL.includes("YOUR-PROJECT");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = (n, dp = 0) => n == null || isNaN(n) ? "–" : ((Number(n) || 0) + 0).toLocaleString("en-US", { maximumFractionDigits: dp }).replace(/^-0$/, "0");
@@ -353,7 +389,31 @@ const devById = id => M.devices.find(d => d.id === id);
 const prodById = id => M.products.find(p => p.id == id);
 const curSite = () => $("siteSel").value || null;
 const curDev = () => $("lineSel").value || null;
-const tzNow = () => M.sites.find(s => s.id === curSite())?.tz || DEFAULT_TZ;
+const tzNow = () => M.sites.find(s => s.id === curSite())?.tz
+  || (() => { const z = [...new Set(activeSites().map(x => x.tz).filter(Boolean))]; return z.length === 1 ? z[0] : DEFAULT_TZ; })();
+// time zones offered for sites (IANA name stored; friendly label shown)
+const TZS = [["Pacific/Honolulu", "Hawaii — Honolulu"], ["America/Anchorage", "Alaska — Anchorage"],
+  ["America/Los_Angeles", "Pacific Time (US) — Los Angeles, Seattle"], ["America/Vancouver", "British Columbia — Vancouver, Victoria"],
+  ["America/Phoenix", "Arizona — Phoenix"], ["America/Denver", "Mountain Time (US) — Denver, Salt Lake City"],
+  ["America/Edmonton", "Alberta — Edmonton, Calgary"], ["America/Regina", "Saskatchewan — Regina, Saskatoon"],
+  ["America/Chicago", "Central Time (US) — Chicago, Dallas, Houston"], ["America/Winnipeg", "Manitoba — Winnipeg"],
+  ["America/Mexico_City", "Central Mexico — Mexico City, Monterrey"], ["America/Toronto", "Eastern Time — Toronto, Ottawa, Montréal, Windsor, Detroit, New York"],
+  ["America/Halifax", "Atlantic Time — Halifax, Moncton"], ["America/St_Johns", "Newfoundland Time — St. John's"], ["America/Sao_Paulo", "Brasília Time — São Paulo"],
+  ["UTC", "Coordinated Universal Time (UTC)"], ["Europe/London", "UK — London (GMT / BST)"], ["Europe/Paris", "Central Europe — Paris, Berlin, Madrid, Rome"],
+  ["Europe/Athens", "Eastern Europe — Athens, Bucharest"], ["Asia/Dubai", "Gulf — Dubai"], ["Asia/Kolkata", "India — Mumbai, Delhi (IST)"],
+  ["Asia/Shanghai", "China — Shanghai, Beijing"], ["Asia/Tokyo", "Japan — Tokyo"], ["Australia/Sydney", "Australia East — Sydney, Melbourne"]];
+const tzAbbr = tz => { try { return new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(new Date()).find(p => p.type === "timeZoneName").value; } catch { return ""; } };
+const tzOff = tz => { const m = Math.round(tzOffset(Date.now(), tz) / 6e4), a = Math.abs(m); return `UTC${m < 0 ? "−" : "+"}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`; };
+const tzName = tz => (TZS.find(z => z[0] === tz)?.[1] || tz).split(" — ")[0];
+const tzLabel = tz => { const ab = tzAbbr(tz); return `${tzName(tz)}${ab && !/^GMT[+-]/.test(ab) && ab !== "UTC" ? ` (${ab})` : ` (${tzOff(tz)})`}`; };
+const tzOptions = cur => { const list = TZS.slice(); if (cur && !list.some(z => z[0] === cur)) list.push([cur, cur]);
+  return list.map(([v, l]) => ({ v, l: `(${tzOff(v)}) ${l}`, o: tzOffset(Date.now(), v) })).sort((a, b) => a.o - b.o || a.l.localeCompare(b.l)); };
+const tzSelectHtml = (id, cur) => `<select id="${id}">${tzOptions(cur).map(z => `<option value="${esc(z.v)}"${z.v === cur ? " selected" : ""}>${esc(z.l)}</option>`).join("")}</select>`;
+// one colour per line, the same everywhere on the dashboard
+const LINE_COLORS = ["#2563eb", "#0d9488", "#7c3aed", "#ea580c", "#db2777", "#16a34a", "#ca8a04", "#0891b2", "#4f46e5", "#e11d48", "#65a30d", "#9333ea"];
+const lineColor = id => { const all = M.devices.slice().sort((a, b) => siteName(a.site_id).localeCompare(siteName(b.site_id)) || (a.line_no ?? 99) - (b.line_no ?? 99) || a.id.localeCompare(b.id));
+  const i = all.findIndex(d => d.id === id); return LINE_COLORS[(i < 0 ? 0 : i) % LINE_COLORS.length]; };
+const lineTag = (id, label) => { const d = devById(id); return `<span class="lname"><i style="background:${lineColor(id)}"></i>${esc(label ?? (d ? `${siteName(d.site_id)} · ${d.name}` : id))}</span>`; };
 const inScope = (site, dev) => (!curSite() || site === curSite()) && (!curDev() || dev === curDev());
 
 function periodCtx() {
@@ -367,7 +427,7 @@ function periodCtx() {
 }
 
 // ============================== DATA ==============================
-const sb = DEMO ? null : supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = DEMO ? null : supabase.createClient(SB_URL, SB_KEY);
 const chk = ({ data, error }) => { if (error) throw error; return data; };
 const iso = ms => new Date(ms).toISOString();
 const realApi = {
@@ -379,7 +439,7 @@ const realApi = {
       q("devices", "id,name,site_id,line_no,product_id,active,target_pph,stop_min,last_seen,cans_per_min,cans_per_pallet", "line_no"),
       q("products", "id,site_id,device_id,name,on_hand,active,value_per_pallet", "name"),
       q("materials", "id,site_id,device_id,name,category,unit,pack_name,pack_size,low_stock,qty_per_pallet,on_hand,active", "name"),
-      q("shifts", "id,site_id,name,start_time,end_time,days,active", "start_time"), q("downtime_reasons", "id,name,category,active", "name")]);
+      q("shifts", "id,site_id,name,start_time,end_time,days,active,breaks", "start_time"), q("downtime_reasons", "id,name,category,active", "name")]);
     const [sites, devices, products, materials, shifts, reasons] = r.map(chk);
     return { sites, devices, products, materials, shifts, reasons };
   },
@@ -409,6 +469,7 @@ function need(key) {
     daily: () => api.rpc("oee_daily", { p_days: c.days, p_tz: c.tz, p_site: s, p_device: d }),
     hourly: () => api.rpc("hourly_vs_target", { p_day: c.day, p_tz: c.tz, p_site: s, p_device: d }),
     stops: () => api.rpc("stops_list", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }),
+    breaks: () => api.rpc("breaks_list", { p_from: iso(c.from), p_to: iso(c.to), p_site: s }).catch(e => { console.warn("breaks_list", e); return []; }),
     pareto: () => api.rpc("downtime_pareto", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }),
     shifts: () => api.rpc("shift_summary", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }),
     status: () => api.rpc("line_status", { p_tz: c.tz }),
@@ -437,8 +498,10 @@ function agg(rows) {
   t.OEE = At != null && t.P != null && Qt != null ? At * Math.min(t.P, 1.5) * Qt : null;
   return t;
 }
-function mkChart(id, cfg) { charts[id]?.destroy(); Chart.defaults.color = document.body.classList.contains("tv") && !document.body.classList.contains("tv-light") ? "#c9d3e6" : "#6b7684"; charts[id] = new Chart($(id), cfg); }
-const opts = (extra = {}) => ({ maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: "#eef0f3" } }, x: { grid: { display: false } } }, ...extra });
+function mkChart(id, cfg) { charts[id]?.destroy(); Chart.defaults.color = cssVar("--chart-ink"); Chart.defaults.font.family = "Inter, system-ui, sans-serif"; charts[id] = new Chart($(id), cfg); }
+const cssVar = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+const TC = () => document.body.classList.contains("dark") ? { grid: "#1f2b45", ink: "#c9d3e6", ref: "#7f8ea8" } : { grid: "#eef0f3", ink: "#344054", ref: "#98a2b3" };
+const opts = (extra = {}) => ({ maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: TC().grid } }, x: { grid: { display: false } } }, ...extra });
 const dayLab = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const linesState = { running: "Running", stopped: "Stopped", offline: "Offline", off_shift: "Off shift" };
 const stateCol = { running: "var(--ok)", stopped: "var(--bad)", offline: "#475467", off_shift: "var(--off)" };
@@ -480,11 +543,11 @@ async function renderOverview() {
   // inventory alerts
   const al = mats.filter(m => m.active !== false && inScope(m.site_id, m.device_id) && isWarn(m)).sort((a, b) => (daysLeft(a) ?? 99) - (daysLeft(b) ?? 99));
   $("oAlerts").innerHTML = al.length ? al.slice(0, 6).map(m => { const d = daysLeft(m);
-    return `<div class="alert"><span><b>${esc(m.line_name ? `${m.site_name} ${m.line_name}` : m.site_name)}</b> · ${esc(m.name)}</span><span class="badge ${isLow(m) || (d != null && d < 1) ? "low" : "warn"}">${d == null ? "low" : d < 0.1 ? "out" : fmt(d, 1) + " days"}</span></div>`; }).join("") : `<div class="empty">All materials have ${DAYS_WARN}+ days of stock</div>`;
+    return `<div class="alert"><span>${m.device_id ? lineTag(m.device_id) : `<b>${esc(m.site_name)}</b>`} <span class="muted">${esc(m.name)}</span></span><span class="badge ${isLow(m) || (d != null && d < 1) ? "low" : "warn"}">${d == null ? "low" : d < 0.1 ? "out" : fmt(d, 1) + " days"}</span></div>`; }).join("") : `<div class="empty">All materials have ${DAYS_WARN}+ days of stock</div>`;
   // finished
   const fl = fin.filter(p => p.active !== false && finScope(p)), ft = fl.reduce((a, p) => a + +p.on_hand, 0);
   $("oFinished").innerHTML = `<div class="kpi"><div class="value" style="margin:0 0 6px">${fmt(ft)} <span class="muted" style="font-size:14px;font-weight:400">pallets on hand</span></div></div>` +
-    fl.slice(0, 7).map(p => `<div class="alert"><span>${esc(p.site_name)} ${esc(p.line_name || "")} · ${esc(p.name)}</span><b>${fmt(p.on_hand)}</b></div>`).join("");
+    fl.slice(0, 7).map(p => `<div class="alert"><span>${p.device_id ? lineTag(p.device_id) : esc(p.site_name)} <span class="muted">${esc(p.name)}</span></span><b>${fmt(p.on_hand)}</b></div>`).join("");
   setStatus(st);
 }
 function setStatus(st) {
@@ -508,7 +571,7 @@ async function renderPallets() {
       <td class="n"></td><td class="n">${fmt(sum("today"))}</td><td class="n">${fmt(sum("today_target"))}</td><td class="n" style="color:${oeeColor(so.OEE)}">${pct(so.OEE)}</td><td></td></tr>`;
     for (const r of list) {
       const o = oeeBy[r.device_id], since = r.state === "stopped" && r.since ? ` ${hm((Date.now() - new Date(r.since)) / 6e4)}` : "";
-      html += `<tr class="${curDev() === r.device_id ? "sel" : ""}" data-site="${esc(r.site_id)}" data-dev="${esc(r.device_id)}"><td style="padding-left:22px">${esc(r.line_name)}</td><td>${esc(r.product_name || "–")}</td>
+      html += `<tr class="${curDev() === r.device_id ? "sel" : ""}" data-site="${esc(r.site_id)}" data-dev="${esc(r.device_id)}"><td style="padding-left:22px">${lineTag(r.device_id, r.line_name)}</td><td>${esc(r.product_name || "–")}</td>
         <td><span class="dot" style="background:${stateCol[r.state]}"></span> ${linesState[r.state]}${since}</td><td class="n">${fmt(r.this_hour ?? "")}</td><td class="n">${fmt(r.today)}</td><td class="n">${r.today_target != null ? fmt(r.today_target) : "–"}</td>
         <td class="n" style="color:${oeeColor(o?.oee)};font-weight:600" title="A ${pct(o?.availability)} · P ${pct(o?.performance)} · Q ${pct(o?.quality)}">${pct(o?.oee)}</td><td>${r.last_seen ? tFmt(+new Date(r.last_seen), s.tz) : "–"}</td></tr>`;
     }
@@ -521,13 +584,13 @@ async function renderPallets() {
   $("hrSum").innerHTML = `${c.day === ymdOf(Date.now(), c.tz) ? "today" : c.day}: <b>${fmt(ca)}</b> vs <b>${fmt(ct)}</b> target${ct ? ` <span style="color:${ca >= ct ? "var(--ok)" : "var(--bad)"}">(${ca >= ct ? "+" : ""}${fmt(ca - ct)})</span>` : ""}`;
   mkChart("cHourly", { data: { labels: hourly.map(r => `${r.hr % 12 || 12}${r.hr < 12 ? "a" : "p"}`), datasets: [
     { type: "bar", label: "Pallets", data: hourly.map(r => +r.pallets), backgroundColor: hourly.map(r => barColor(+r.pallets, +r.target, r.hr < nowH)), borderRadius: 3 },
-    { type: "line", label: "Target", data: hourly.map(r => +r.target), borderColor: "#344054", borderDash: [5, 4], pointRadius: 0, stepped: "middle" }] },
+    { type: "line", label: "Target", data: hourly.map(r => +r.target), borderColor: TC().ink, borderDash: [5, 4], pointRadius: 0, stepped: "middle" }] },
     options: opts({ plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 12 } } } }) });
   // daily
   $("dayHint").textContent = `last ${c.days} days`;
   mkChart("cDaily", { data: { labels: daily.map(r => dayLab(r.day)), datasets: [
     { type: "bar", label: "Pallets", data: daily.map(r => +r.pallets), backgroundColor: daily.map((r, i) => barColor(+r.pallets, +r.target, i < daily.length - 1)), borderRadius: 3 },
-    { type: "line", label: "Target", data: daily.map(r => +r.target || null), borderColor: "#344054", borderDash: [5, 4], pointRadius: 0 }] },
+    { type: "line", label: "Target", data: daily.map(r => +r.target || null), borderColor: TC().ink, borderDash: [5, 4], pointRadius: 0 }] },
     options: opts({ plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 12 } } } }) });
   // oee trend
   const A = r => +r.planned_min > 0 ? (r.planned_min - r.down_min) / r.planned_min : null, P = r => +r.ideal > 0 ? r.pallets / r.ideal : null,
@@ -536,9 +599,9 @@ async function renderPallets() {
     { label: "OEE", data: daily.map(r => m(O(r))), borderColor: "#1f6feb", backgroundColor: "#1f6feb1a", fill: true, tension: .25, borderWidth: 3 },
     { label: "Availability", data: daily.map(r => m(A(r))), borderColor: "#1a7f37", tension: .25, pointRadius: 0 },
     { label: "Performance", data: daily.map(r => m(P(r))), borderColor: "#bf8700", tension: .25, pointRadius: 0 },
-    { label: "World class", data: daily.map(() => WORLD_CLASS * 100), borderColor: "#98a2b3", borderDash: [6, 4], pointRadius: 0 }] },
+    { label: "World class", data: daily.map(() => WORLD_CLASS * 100), borderColor: TC().ref, borderDash: [6, 4], pointRadius: 0 }] },
     options: opts({ plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: x => `${x.dataset.label}: ${x.parsed.y}%` } } },
-      scales: { y: { min: 0, suggestedMax: 100, grid: { color: "#eef0f3" }, ticks: { callback: v => v + "%" } }, x: { grid: { display: false } } } }) });
+      scales: { y: { min: 0, suggestedMax: 100, grid: { color: TC().grid }, ticks: { callback: v => v + "%" } }, x: { grid: { display: false } } } }) });
   // shifts
   $("shiftTbl").innerHTML = shifts.length ? `<table><thead><tr><th>Site</th><th>Shift</th><th class="n">Pallets</th><th class="n">Per shift</th><th class="n">Downtime</th><th class="n">OEE</th></tr></thead><tbody>${shifts.map(r => {
     const a = r.planned_min > 0 ? (r.planned_min - r.down_min) / r.planned_min : null, p = +r.ideal > 0 ? r.pallets / r.ideal : null, q = r.pallets > 0 ? (r.pallets - r.rejects) / r.pallets : null, o = a != null && p != null && q != null ? a * Math.min(p, 1.5) * q : null;
@@ -553,32 +616,51 @@ $("shiftCsv").onclick = async () => downloadCsv("shifts", await need("shifts"));
 let stopRows = [];
 async function renderDowntime() {
   const c = periodCtx();
-  const [stops, par, oee, rej] = await Promise.all([need("stops"), need("pareto"), need("oee"), need("rejects")]);
+  const [stops, par, oee, rej, brks] = await Promise.all([need("stops"), need("pareto"), need("oee"), need("rejects"), need("breaks")]);
   stopRows = stops;
-  const un = par.filter(p => p.category !== "planned"), unMin = un.reduce((a, p) => a + +p.minutes, 0), plMin = par.filter(p => p.category === "planned").reduce((a, p) => a + +p.minutes, 0);
+  const unStops = stops.filter(r => r.category !== "planned"), plStops = stops.filter(r => r.category === "planned");
+  const brkIn = (brks || []).filter(b => !curDev() || b.site_id === devById(curDev())?.site_id);
+  const un = par.filter(p => p.category !== "planned"), unMin = un.reduce((a, p) => a + +p.minutes, 0);
+  const plMin = plStops.reduce((a, r) => a + +r.minutes, 0) + brkIn.reduce((a, b) => a + +b.minutes, 0);
   const t = agg(oee), untagged = stops.filter(s => !s.reason).length;
   $("dDown").textContent = hrs(unMin); $("dDownSub").textContent = `${pct(t.planned ? t.down / t.planned : null)} of shift time · ${c.label}`;
-  $("dStops").textContent = fmt(stops.length); $("dStopsSub").innerHTML = untagged ? `<span style="color:var(--bad)">${untagged} need a reason</span>` : "all have a reason";
-  $("dPlanned").textContent = hrs(plMin);
+  $("dStops").textContent = fmt(unStops.length); $("dStopsSub").innerHTML = untagged ? `<span style="color:var(--bad)">${untagged} need a reason</span>` : "all have a reason";
+  $("dPlanned").textContent = hrs(plMin); $("dPlannedSub").textContent = `${brkIn.length} breaks · ${plStops.length} planned stops · not counted against OEE`;
   const rq = rej.reduce((a, r) => a + +r.qty, 0); $("dRej").textContent = fmt(rq); $("dRejSub").textContent = `quality ${pct(t.Q)} · ${c.label}`;
   let cum = 0;
   mkChart("cPareto", { data: { labels: un.map(r => r.reason), datasets: [
     { type: "bar", label: "Minutes", data: un.map(r => +r.minutes), backgroundColor: un.map(r => r.reason === "Not tagged yet" ? "#98a2b3" : "#f04438"), borderRadius: 3, yAxisID: "y" },
-    { type: "line", label: "Cumulative", data: un.map(r => +((cum += +r.minutes) / (unMin || 1) * 100).toFixed(1)), borderColor: "#344054", pointRadius: 2, yAxisID: "y2" }] },
+    { type: "line", label: "Cumulative", data: un.map(r => +((cum += +r.minutes) / (unMin || 1) * 100).toFixed(1)), borderColor: TC().ink, pointRadius: 2, yAxisID: "y2" }] },
     options: opts({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => x.datasetIndex ? `${x.parsed.y}% cumulative` : `${fmt(x.parsed.y)} min · ${un[x.dataIndex].stops} stops` } } },
-      scales: { y: { beginAtZero: true, grid: { color: "#eef0f3" }, title: { display: true, text: "minutes" } }, y2: { position: "right", min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + "%" } }, x: { grid: { display: false } } } }) });
+      scales: { y: { beginAtZero: true, grid: { color: TC().grid }, title: { display: true, text: "minutes" } }, y2: { position: "right", min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + "%" } }, x: { grid: { display: false } } } }) });
   $("rejTbl").innerHTML = rej.length ? `<table><thead><tr><th>When</th><th>Line</th><th class="n">Pallets</th><th>Reason</th><th>By</th></tr></thead><tbody>${rej.slice(0, 12).map(r => { const d = devById(r.device_id);
-    return `<tr><td>${tFmt(+new Date(r.ts), c.tz)}</td><td>${esc(siteName(d?.site_id))} ${esc(d?.name)}</td><td class="n">${fmt(r.qty)}</td><td>${esc(r.reason || "")}</td><td>${esc(r.created_by_email || "")}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">No rejected pallets ${c.label}</div>`;
-  const rows = $("untaggedOnly").checked ? stops.filter(r => !r.reason) : stops;
-  $("stopsBody").innerHTML = rows.map(r => `<tr><td>${esc(r.site_name)} ${esc(r.line_name)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td>
+    return `<tr><td>${tFmt(+new Date(r.ts), c.tz)}</td><td>${lineTag(r.device_id)}</td><td class="n">${fmt(r.qty)}</td><td>${esc(r.reason || "")}</td><td>${esc(r.created_by_email || "")}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">No rejected pallets ${c.label}</div>`;
+  // planned: shift breaks (per site) + stops given a planned reason
+  const plan = [...brkIn.map(b => ({ kind: "break", ...b })), ...plStops.map(r => ({ kind: "stop", ...r }))].sort((x, y) => String(y.start_ts).localeCompare(String(x.start_ts)));
+  PLAN_ROWS = plan;
+  $("planBody").innerHTML = plan.map(r => r.kind === "break"
+    ? `<tr><td><span class="lname">${esc(r.site_name)} <span class="muted" style="font-weight:400">· all lines</span></span></td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td>
+        <td>${r.ongoing ? '<span class="badge planned">now</span>' : tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td>
+        <td><span class="badge break">Break</span></td><td>${esc(r.break_name)} <span class="muted">· ${esc(r.shift_name)} shift</span></td><td></td><td></td></tr>`
+    : `<tr><td>${lineTag(r.device_id)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td>
+        <td>${r.ongoing ? '<span class="badge planned">now</span>' : tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td>
+        <td><span class="badge planned">Planned</span></td><td>${esc(r.reason)}</td><td>${esc(r.note || "")}</td>
+        <td class="act op-only"><button class="small ghost" data-s="${stops.indexOf(r) >= 0 ? stops.indexOf(r) : stops.findIndex(x => x.device_id === r.device_id && x.start_ts === r.start_ts)}">Change</button><button class="small ghost danger-t admin-only" data-del="${stops.findIndex(x => x.device_id === r.device_id && x.start_ts === r.start_ts)}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="8" class="empty">No planned downtime ${c.label}${M.shifts.length ? "" : " · add shifts and their breaks in Settings"}</td></tr>`;
+  // unplanned
+  const rows = $("untaggedOnly").checked ? unStops.filter(r => !r.reason) : unStops;
+  $("stopsBody").innerHTML = rows.map(r => `<tr><td>${lineTag(r.device_id)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td>
     <td>${r.ongoing ? '<span class="badge low">still stopped</span>' : tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td>
-    <td>${r.reason ? `${esc(r.reason)}${r.category === "planned" ? ' <span class="badge">planned</span>' : ""}` : '<span class="badge est">needs a reason</span>'}</td><td>${esc(r.note || "")}</td>
-    <td class="act op-only"><button class="small ${r.reason ? "ghost" : ""}" data-s="${stops.indexOf(r)}">${r.reason ? "Change" : "Add reason"}</button><button class="small ghost danger-t admin-only" data-del="${stops.indexOf(r)}" title="Delete this stop: it no longer counts as downtime">Delete</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No stops ${c.label}</td></tr>`;
+    <td>${r.reason ? esc(r.reason) : '<span class="badge est">needs a reason</span>'}</td><td>${esc(r.note || "")}</td>
+    <td class="act op-only"><button class="small ${r.reason ? "ghost" : ""}" data-s="${stops.indexOf(r)}">${r.reason ? "Change" : "Add reason"}</button><button class="small ghost danger-t admin-only" data-del="${stops.indexOf(r)}" title="Delete this stop: it no longer counts as downtime">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="7" class="empty">No unplanned stops ${c.label}</td></tr>`;
+  $("planBody").querySelectorAll("[data-s]").forEach(b => b.onclick = () => tagDlg(stopRows[+b.dataset.s]));
+  $("planBody").querySelectorAll("[data-del]").forEach(b => b.onclick = () => delStopsDlg([stopRows[+b.dataset.del]]));
   $("stopsBody").querySelectorAll("[data-s]").forEach(b => b.onclick = () => tagDlg(stopRows[+b.dataset.s]));
   $("stopsBody").querySelectorAll("[data-del]").forEach(b => b.onclick = () => delStopsDlg([stopRows[+b.dataset.del]]));
   $("stopsDelAll").disabled = !rows.length; $("stopsDelAll").dataset.n = rows.length; LISTED_STOPS = rows;
 }
-let LISTED_STOPS = [];
+let LISTED_STOPS = [], PLAN_ROWS = [];
 // ---------- admins: delete stops (test data, not a real stop) and restore them ----------
 function delStopsDlg(list) {
   if (!list.length) return;
@@ -590,7 +672,7 @@ function delStopsDlg(list) {
     submit: one ? "Delete stop" : `Delete ${list.length} stops`, danger: true,
     onSubmit: v => api.rpc("delete_stops", { p_stops: list.map(r => ({ device: r.device_id, start: r.start_ts, end: r.ongoing ? null : r.end_ts })), p_note: v.note || null }) });
 }
-$("stopsDelAll").onclick = () => delStopsDlg($("untaggedOnly").checked ? LISTED_STOPS : stopRows);
+$("stopsDelAll").onclick = () => delStopsDlg(LISTED_STOPS);
 $("stopsDeleted").onclick = async () => {
   const c = periodCtx(), s = curSite() || null, d = curDev() || null;
   let rows; try { rows = await api.rpc("deleted_stops_list", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }) || []; } catch (e) { return alertDlg(friendly(e)); }
@@ -604,7 +686,8 @@ $("stopsDeleted").onclick = async () => {
     onSubmit: rows.length > 1 ? () => api.rpc("restore_stops", { p_ids: rows.map(r => r.id) }) : null });
 };
 $("untaggedOnly").onchange = () => refresh();
-$("stopsCsv").onclick = () => downloadCsv("stops", stopRows);
+$("stopsCsv").onclick = () => downloadCsv("unplanned-downtime", LISTED_STOPS);
+$("planCsv").onclick = () => downloadCsv("planned-downtime", PLAN_ROWS);
 function tagDlg(r) {
   const c = periodCtx();
   openForm({ title: `Why did ${r.site_name} ${r.line_name} stop?`, sub: `${tFmt(+new Date(r.start_ts), c.tz)} – ${r.ongoing ? "now" : tFmt(+new Date(r.end_ts), c.tz, false)} · ${hm(+r.minutes)}`,
@@ -625,11 +708,11 @@ async function renderMaterials() {
   const devs = activeDevs().filter(d => inScope(d.site_id, d.id)).sort((a, b) => siteName(a.site_id).localeCompare(siteName(b.site_id)) || a.line_no - b.line_no);
   $("matLines").innerHTML = devs.map(d => {
     const list = matRows.filter(m => m.device_id === d.id && m.active !== false), p = prodById(d.product_id);
-    return `<div class="card linecard"><h2><span>${esc(siteName(d.site_id))} · ${esc(d.name)} <span class="sub">${p ? "making " + esc(p.name) : ""}</span></span>
+    return `<div class="card linecard" style="--lc:${lineColor(d.id)}"><h2><span><span class="ln">${esc(siteName(d.site_id))} · ${esc(d.name)}</span><span class="sub">${p ? "making " + esc(p.name) : ""}</span></span>
       <span class="tools admin-only"><button class="small ghost" data-lineset="${esc(d.id)}">⚙ Line settings</button><button class="small ghost" data-addmat="${esc(d.id)}">+ Add material</button></span></h2>
       ${list.length ? `<div class="tw"><table><thead><tr><th>Material</th><th class="n">Uses / pallet</th><th class="n">On hand</th><th class="n">In packs</th><th class="n">Used today</th><th class="n">Avg / day</th><th class="n">Days left</th><th>Runs out</th><th></th></tr></thead><tbody>${list.map(m => {
         const dl = daysLeft(m), out = dl != null ? new Intl.DateTimeFormat("en-US", { timeZone: c.tz, month: "short", day: "numeric" }).format(new Date(Date.now() + Math.max(0, dl) * 864e5)) : "–";
-        return `<tr><td>${esc(m.name)} <span class="badge">${CAT[m.category] || ""}</span>${isLow(m) ? ' <span class="badge low">Low</span>' : ""}</td>
+        return `<tr><td>${esc(m.name)} <span class="badge cat-${esc(m.category || "other")}">${CAT[m.category] || "Other"}</span>${isLow(m) ? ' <span class="badge low">Low</span>' : ""}</td>
           <td class="n">${m.qty_per_pallet != null ? fmt(m.qty_per_pallet, 2) + " " + esc(m.unit) : '<span class="badge warn">not set</span>'}</td>
           <td class="n${+m.on_hand < 0 ? " neg" : ""}"><b>${fmt(m.on_hand)}</b> ${esc(m.unit)}</td><td class="n">${m.pack_size ? fmt(m.on_hand / m.pack_size, 1) + " " + esc(m.pack_name || "packs") : "–"}</td>
           <td class="n">${fmt(m.used_today)}</td><td class="n">${fmt(m.avg_daily_use)}</td>
@@ -712,7 +795,7 @@ async function renderFinished() {
   const c = periodCtx(), rows = (await need("finished")).filter(p => p.active !== false && finScope(p));
   const sum = k => rows.reduce((a, p) => a + +p[k], 0);
   $("fOnHand").textContent = fmt(sum("on_hand")); $("fMade").textContent = fmt(sum("made_today")); $("fShipped").textContent = fmt(sum("shipped_today"));
-  $("prodBody").innerHTML = rows.map(p => `<tr><td>${esc(p.site_name)} ${esc(p.line_name || "")}</td><td>${esc(p.name)}</td><td class="n${+p.on_hand < 0 ? " neg" : ""}"><b>${fmt(p.on_hand)}</b></td>
+  $("prodBody").innerHTML = rows.map(p => `<tr><td>${p.device_id ? lineTag(p.device_id) : esc(p.site_name)}</td><td>${esc(p.name)}</td><td class="n${+p.on_hand < 0 ? " neg" : ""}"><b>${fmt(p.on_hand)}</b></td>
     <td class="n">${fmt(p.made_today)}</td><td class="n">${fmt(p.shipped_today)}</td>
     <td class="act op-only"><button class="small" data-ship="${p.id}">Ship</button><button class="small ghost" data-pcount="${p.id}">Count</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">No lines set up yet</td></tr>`;
   $("prodBody").querySelectorAll("[data-ship]").forEach(b => b.onclick = () => shipDlg(rows.find(p => p.id == b.dataset.ship)));
@@ -744,7 +827,7 @@ function shipDlg(p) {
 // ============================== SETUP ==============================
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const run = async fn => { try { await fn(); await reloadMeta(); refresh(); } catch (e) { console.error(e); alertDlg(friendly(e)); } };
-$("setupPills").onclick = e => { const b = e.target.closest("button"); if (!b) return; SETUP = b.dataset.s; if (SETUP === "brand") fillBrandForm();
+$("setupPills").onclick = e => { const b = e.target.closest("button"); if (!b) return; SETUP = b.dataset.s; if (SETUP === "brand") fillBrandForm(); if (SETUP === "conn") { connShow(); $("connResult").innerHTML = ""; }
   document.querySelectorAll("#setupPills button").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll("#tab-setup [data-sec]").forEach(x => x.classList.toggle("hidden", x.dataset.sec !== SETUP)); refresh(); };
 async function renderSetup() {
@@ -752,29 +835,31 @@ async function renderSetup() {
   if (SETUP === "lines") {
     const devs = M.devices.filter(d => !site || d.site_id === site).sort((a, b) => (b.active !== false) - (a.active !== false) || siteName(a.site_id).localeCompare(siteName(b.site_id)) || a.line_no - b.line_no);
     $("setLines").innerHTML = devs.map(d => { const p = M.products.find(x => x.device_id === d.id) || prodById(d.product_id), on = d.active !== false;
-      return `<tr class="${on ? "" : "inactive"}"><td>${esc(siteName(d.site_id))}</td><td>${esc(d.name)}</td><td><code>${esc(d.id)}</code></td>
-        <td>${on ? '<span class="badge operator">on dashboard</span>' : '<span class="badge">not added</span>'}</td><td>${esc(p?.name || "–")}</td>
-        <td>${d.cans_per_min ? `${fmt(d.cans_per_min)} cans/min · ${fmt(d.cans_per_pallet)}/pallet` : "–"}</td>
+      return `<tr class="${on ? "" : "inactive"}"><td style="white-space:nowrap">${lineTag(d.id)}</td><td><code style="white-space:nowrap">${esc(d.id)}</code></td>
+        <td>${on ? '<span class="badge operator">on dashboard</span>' : '<span class="badge">not added</span>'}</td><td style="white-space:nowrap">${esc(p?.name || "–")}</td>
+        <td class="n" title="cans per minute · cans per pallet">${d.cans_per_min ? `${fmt(d.cans_per_min)}/min · ${fmt(d.cans_per_pallet)}` : "–"}</td>
         <td class="n">${d.target_pph ? fmt(d.target_pph, 2) : "–"}</td><td class="n">${on ? (d.stop_min ?? 5) + " min" : "–"}</td>
-        <td>${d.last_seen ? tFmt(+new Date(d.last_seen), tzNow()) : "never"}</td>
-        <td class="act">${on ? `<button class="small ghost" data-lset="${esc(d.id)}">⚙ Settings</button><button class="small ghost" data-loff="${esc(d.id)}">Remove</button>`
-                              : `<button class="small" data-lset="${esc(d.id)}">+ Add to dashboard</button>`}
-          <button class="small ghost" data-le="${esc(d.id)}">Rename</button><button class="small ghost" data-lk="${esc(d.id)}">New secret</button>${on ? "" : `<button class="small ghost" data-ld="${esc(d.id)}">Delete</button>`}</td></tr>`; }).join("")
-      || `<tr><td colspan="10" class="empty">No lines registered yet. Register each D1 mini below.</td></tr>`;
+        <td style="white-space:nowrap">${d.last_seen ? tFmt(+new Date(d.last_seen), tzNow()) : "never"}</td>
+        <td class="act">${on ? `<button class="small ghost" data-lset="${esc(d.id)}">⚙ Settings</button>` : `<button class="small" data-lset="${esc(d.id)}">+ Add to dashboard</button>`}
+          <select class="more" data-more="${esc(d.id)}" title="More actions"><option value="">More…</option>${on ? `<option value="loff">Remove from dashboard</option>` : ""}<option value="le">Rename</option><option value="lk">New secret</option>${on ? "" : `<option value="ld">Delete</option>`}</select>
+          <span class="hidden"><button data-loff="${esc(d.id)}"></button><button data-le="${esc(d.id)}"></button><button data-lk="${esc(d.id)}"></button><button data-ld="${esc(d.id)}"></button></span></td></tr>`; }).join("")
+      || `<tr><td colspan="9" class="empty">No lines registered yet. Register each line's counter below.</td></tr>`;
     q("[data-lset]", b => b.onclick = () => lineDlg(b.dataset.lset));
+    q("[data-more]", m => m.onchange = () => { const v = m.value; m.value = ""; if (v) m.closest("td").querySelector(`[data-${v}]`)?.click(); });
     q("[data-loff]", b => b.onclick = () => openForm({ title: `Remove ${siteName(devById(b.dataset.loff)?.site_id)} ${devById(b.dataset.loff)?.name} from the dashboard?`,
       sub: "Its pallet data keeps being stored and nothing is deleted. Add it back any time from Setup → Lines.", submit: "Remove from dashboard", danger: true,
       onSubmit: () => api.update("devices", { id: b.dataset.loff }, { active: false }) }));
-    q("[data-le]", b => b.onclick = () => { const d = devById(b.dataset.le); openForm({ title: "Rename line", sub: `Device ID stays <code>${esc(d.id)}</code>, so the board doesn't need re-flashing.`,
+    q("[data-le]", b => b.onclick = () => { const d = devById(b.dataset.le); openForm({ title: "Rename line", sub: `Device ID stays <code>${esc(d.id)}</code>, so the counter doesn't need reprogramming.`,
       fields: [{ name: "name", label: "Name", value: d.name }, { name: "no", label: "Line #", type: "number", value: d.line_no }], onSubmit: v => api.update("devices", { id: d.id }, { name: v.name.trim(), line_no: v.no ? +v.no : null }) }); });
-    q("[data-lk]", b => b.onclick = () => openForm({ title: `New secret for ${b.dataset.lk}?`, sub: "The board stops sending until it is flashed with the new secret.", submit: "Create new secret", danger: true,
+    q("[data-lk]", b => b.onclick = () => openForm({ title: `New secret for ${b.dataset.lk}?`, sub: "The counter stops sending until it is updated with the new secret.", submit: "Create new secret", danger: true,
       onSubmit: async () => { const s = await api.rpc("admin_reset_secret", { p_device: b.dataset.lk }); setTimeout(() => secretDlg(b.dataset.lk, s), 60); } }));
     q("[data-ld]", b => b.onclick = () => openForm({ title: `Delete line ${b.dataset.ld}?`, sub: "Only possible if it never sent a pallet.", submit: "Delete", danger: true, onSubmit: () => api.remove("devices", { id: b.dataset.ld }) }));
   }
   if (SETUP === "shifts") {
     $("setShifts").innerHTML = M.shifts.filter(s => !site || s.site_id === site).map(s => `<tr class="${s.active === false ? "inactive" : ""}"><td>${esc(siteName(s.site_id))}</td><td>${esc(s.name)}</td><td>${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}</td>
+      <td>${(s.breaks || []).length ? s.breaks.map(b => `<span class="badge break">${esc(b.name || "Break")}</span> ${esc(b.start)}–${esc(b.end)}`).join("<br>") : '<span class="muted">none</span>'}</td>
       <td>${(s.days || []).map(d => DOW[d]).join(" ")}</td><td><input type="checkbox" data-sa="${s.id}" ${s.active !== false ? "checked" : ""}></td>
-      <td class="act"><button class="small ghost" data-se="${s.id}">Edit</button><button class="small ghost" data-sd="${s.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">No shifts: lines are treated as running 24/7</td></tr>`;
+      <td class="act"><button class="small ghost" data-se="${s.id}">Edit</button><button class="small ghost" data-sd="${s.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No shifts yet: every hour counts as production time (24/7). Add your shifts and their breaks.</td></tr>`;
     q("[data-sa]", c => c.onchange = () => run(() => api.update("shifts", { id: +c.dataset.sa }, { active: c.checked })));
     q("[data-se]", b => b.onclick = () => shiftDlg(M.shifts.find(s => s.id == b.dataset.se)));
     q("[data-sd]", b => b.onclick = () => openForm({ title: "Delete shift?", submit: "Delete", danger: true, onSubmit: () => api.remove("shifts", { id: +b.dataset.sd }) }));
@@ -796,41 +881,59 @@ async function renderSetup() {
     q("[data-pe]", b => b.onclick = () => { const p = prodById(b.dataset.pe); openForm({ title: "Rename product", fields: [{ name: "name", label: "Name", value: p.name }], onSubmit: v => api.update("products", { id: p.id }, { name: v.name.trim() }) }); });
   }
   if (SETUP === "sites") {
-    $("setSites").innerHTML = M.sites.map(s => `<tr class="${s.active === false ? "inactive" : ""}"><td>${esc(s.name)}</td><td><code>${esc(s.id)}</code></td><td>${esc(s.tz)}</td>
+    if (!$("newSiteTz")) $("newSiteTzWrap").innerHTML = tzSelectHtml("newSiteTz", DEFAULT_TZ);
+    $("setSites").innerHTML = M.sites.map(s => `<tr class="${s.active === false ? "inactive" : ""}"><td>${esc(s.name)}</td><td><code>${esc(s.id)}</code></td><td>${esc(tzLabel(s.tz))} <span class="muted">${tzOff(s.tz)}</span></td>
       <td><input type="checkbox" data-sta="${esc(s.id)}" ${s.active !== false ? "checked" : ""}></td><td class="act"><button class="small ghost" data-ste="${esc(s.id)}">Edit</button></td></tr>`).join("");
     q("[data-sta]", c => c.onchange = () => run(() => api.update("sites", { id: c.dataset.sta }, { active: c.checked })));
     q("[data-ste]", b => b.onclick = () => { const s = M.sites.find(x => x.id === b.dataset.ste); openForm({ title: "Edit site",
-      fields: [{ name: "name", label: "Name", value: s.name }, { name: "tz", label: "Time zone", value: s.tz, list: "tzList" }], onSubmit: v => api.update("sites", { id: s.id }, { name: v.name.trim(), tz: v.tz.trim() }) }); });
+      fields: [{ name: "name", label: "Name", value: s.name }, { name: "tz", label: "Time zone", type: "select", value: s.tz, options: tzOptions(s.tz).map(z => ({ value: z.v, label: z.l })) }], onSubmit: v => api.update("sites", { id: s.id }, { name: v.name.trim(), tz: v.tz.trim() }) }); });
   }
   if (SETUP === "users") {
     const users = await api.users();
-    $("setUsers").innerHTML = users.map(u => `<tr><td>${esc(u.email)}</td><td><select data-u="${esc(u.user_id)}">${["admin", "operator", "viewer"].map(r => `<option${r === u.role ? " selected" : ""}>${r}</option>`).join("")}</select></td>
+    $("setUsers").innerHTML = users.map(u => `<tr><td>${esc(u.email)}</td><td><select data-u="${esc(u.user_id)}">${[["admin", "Admin"], ["operator", "Operator"], ["viewer", "Viewer"]].map(([r, l]) => `<option value="${r}"${r === u.role ? " selected" : ""}>${l}</option>`).join("")}</select></td>
       <td>${u.last_sign_in ? tFmt(+new Date(u.last_sign_in), tzNow()) : "never"}</td></tr>`).join("");
     q("[data-u]", s => s.onchange = () => run(() => api.rpc("admin_set_role", { p_user: s.dataset.u, p_role: s.value })));
   }
 }
 function shiftDlg(s) {
-  const isNew = !s;
-  openForm({ title: isNew ? "Add shift" : `Edit ${s.name}`, sub: "A shift can run past midnight (e.g. 22:00–06:00). Days = the day the shift starts.",
+  const isNew = !s, toMin = t => { const [h, m] = (t || "0:0").split(":").map(Number); return h * 60 + m; };
+  const brkRow = (b = {}) => `<div class="brk"><input class="bn" placeholder="Lunch, Coffee…" value="${esc(b.name || "")}"><input type="time" class="bs" value="${esc(b.start || "")}"><input type="time" class="be" value="${esc(b.end || "")}"><button type="button" class="small ghost bx" title="Remove">✕</button></div>`;
+  openForm({ title: isNew ? "Add shift" : `Edit ${s.name}`, sub: "A shift can run past midnight (e.g. 22:00–06:00). Days = the day the shift starts. Breaks are planned downtime: they are not counted against OEE and no pallets are expected during them.",
     fields: [isNew ? { name: "site", label: "Site", type: "select", value: curSite() || activeSites()[0]?.id, options: activeSites().map(x => ({ value: x.id, label: x.name })) } : null,
       { name: "name", label: "Name", value: s?.name || "", placeholder: "Day, Evening, Night…" },
       { name: "start", label: "Starts", type: "time", value: (s?.start_time || "06:00").slice(0, 5) }, { name: "end", label: "Ends", type: "time", value: (s?.end_time || "14:00").slice(0, 5) },
-      { type: "html", html: `<div class="field"><label>Days</label><div class="days">${DOW.map((d, i) => `<label><input type="checkbox" name="d${i}" ${(s?.days || [1, 2, 3, 4, 5]).includes(i) ? "checked" : ""}>${d}</label>`).join("")}</div></div>` }].filter(Boolean),
+      { type: "html", html: `<div class="field"><label>Days</label><div class="days">${DOW.map((d, i) => `<label><input type="checkbox" name="d${i}" ${(s?.days || [1, 2, 3, 4, 5]).includes(i) ? "checked" : ""}>${d}</label>`).join("")}</div></div>` },
+      { type: "html", html: `<div class="field"><label>Breaks <span class="badge planned">planned</span></label>
+          <div class="brk muted" style="font-size:12px;margin-bottom:2px"><span>Name</span><span>From</span><span>To</span><span></span></div>
+          <div id="brkRows">${(s?.breaks || []).map(brkRow).join("")}</div><button type="button" class="small ghost" id="brkAdd">+ Add break</button></div>` }].filter(Boolean),
+    onOpen: () => {
+      const wire = () => $("brkRows").querySelectorAll(".bx").forEach(b => b.onclick = () => b.closest(".brk").remove());
+      $("brkAdd").onclick = () => { $("brkRows").insertAdjacentHTML("beforeend", brkRow({ name: $("brkRows").children.length ? "Break" : "Lunch" })); wire(); $("brkRows").lastElementChild.querySelector(".bs").focus(); };
+      wire(); },
     onSubmit: async v => { const days = DOW.map((_, i) => v["d" + i] ? i : null).filter(x => x != null);
       if (!v.name.trim()) throw new Error("Enter a name"); if (!days.length) throw new Error("Pick at least one day");
-      const row = { name: v.name.trim(), start_time: v.start, end_time: v.end, days };
+      const s0 = toMin(v.start), len = ((toMin(v.end) - s0 + 1440) % 1440) || 1440, rel = t => (toMin(t) - s0 + 1440) % 1440;
+      const breaks = [...$("brkRows").querySelectorAll(".brk")].map(r => ({ name: r.querySelector(".bn").value.trim() || "Break", start: r.querySelector(".bs").value, end: r.querySelector(".be").value }))
+        .filter(b => b.start || b.end);
+      for (const b of breaks) {
+        if (!b.start || !b.end) throw new Error(`Enter both times for "${b.name}"`);
+        const a = rel(b.start), e = rel(b.end) || 1440;
+        if (a >= len || e > len || e <= a) throw new Error(`"${b.name}" (${b.start}–${b.end}) must be inside the shift (${v.start}–${v.end})`); }
+      breaks.sort((x, y) => rel(x.start) - rel(y.start));
+      for (let i = 1; i < breaks.length; i++) if (rel(breaks[i].start) < (rel(breaks[i - 1].end) || 1440)) throw new Error(`"${breaks[i - 1].name}" and "${breaks[i].name}" overlap`);
+      const row = { name: v.name.trim(), start_time: v.start, end_time: v.end, days, breaks };
       if (isNew) await api.insert("shifts", { site_id: v.site, ...row }); else await api.update("shifts", { id: s.id }, row); } });
 }
 function secretDlg(id, secret, next) {
   const code = `const char* DEVICE_ID     = "${id}";\nconst char* DEVICE_SECRET = "${secret}";`;
-  openForm({ title: "Line registered: copy into the D1 mini code", sub: "<b>The secret is shown only once.</b> Paste both lines into the sketch for this line's board.",
+  openForm({ title: "Line registered", sub: "<b>The secret is shown only once.</b> Copy these two lines into this line's counter program.",
     fields: [{ type: "html", html: `<pre>${esc(code)}</pre><button type="button" class="ghost small" id="copyCode">Copy</button>` }],
     submit: next ? "Next: set up the line →" : "Done", noCancel: true, noReload: !!next,
     onOpen: () => { $("copyCode").onclick = () => navigator.clipboard?.writeText(code).then(() => $("copyCode").textContent = "Copied"); },
     onSubmit: next ? async () => { await reloadMeta(); setTimeout(next, 60); } : null });
 }
 function registerDlg() {
-  openForm({ title: "Register a new line (D1 mini)", sub: "Creates the line's device ID and secret for its D1 mini. You set it up for the dashboard next.",
+  openForm({ title: "Register a new line counter", sub: "Creates the device ID and secret for this line's counter. You'll set the line up for the dashboard next.",
     fields: [{ name: "site", label: "Site", type: "select", value: curSite() || activeSites()[0]?.id, options: activeSites().map(x => ({ value: x.id, label: x.name })) },
              { name: "name", label: "Line name", placeholder: "e.g. Line 5" }, { name: "no", label: "Line number", type: "number", min: 1 }],
     submit: "Register", noReload: true,
@@ -841,7 +944,7 @@ function registerDlg() {
 // ---------- Add line / line settings: one form for speed, product, strap, blanks and finished stock ----------
 function lineDlg(devId, pickId) {
   const pick = !devId, cands = M.devices.filter(d => d.active === false).sort((a, b) => siteName(a.site_id).localeCompare(siteName(b.site_id)) || a.line_no - b.line_no);
-  if (pick && !cands.length) return openForm({ title: "Add a line", sub: "Every registered line is already on the dashboard. Register the new line's D1 mini first.",
+  if (pick && !cands.length) return openForm({ title: "Add a line", sub: "Every registered line is already on the dashboard. Register the new line's counter first.",
     submit: "Register a new line…", onSubmit: async () => setTimeout(registerDlg, 60), noReload: true });
   const d0 = devId ? devById(devId) : null, editing = !!d0 && d0.active !== false;
   const get = id => { const d = devById(id); return { d, p: d && (M.products.find(x => x.device_id === d.id) || prodById(d.product_id)),
@@ -854,7 +957,7 @@ function lineDlg(devId, pickId) {
     sub: editing ? "Changes apply from now on. Stock fields left blank stay as they are." : "Everyone will see this line on every tab once it's added. Pallets it already sent are kept.",
     fields: [
       pick ? { name: "dev", label: "Line", type: "select", options: cands.map(x => ({ value: x.id, label: `${siteName(x.site_id)} · ${x.name}  (${x.id})` })) } : null,
-      pick ? { type: "html", html: `<p class="muted" style="margin:-6px 0 4px">Not in the list? <button type="button" class="link" id="regNew">Register a new line (D1 mini)</button></p>` } : null,
+      pick ? { type: "html", html: `<p class="muted" style="margin:-6px 0 4px">Not in the list? <button type="button" class="link" id="regNew">Register a new line counter</button></p>` } : null,
       H("Production"),
       { name: "product", label: "Product (what this line makes)", value: p?.name || "", placeholder: "e.g. 12oz 211" },
       { name: "cpm", label: "Max speed: cans per minute", type: "number", min: 1, step: "any", value: d.cans_per_min ?? "", placeholder: "e.g. 300" },
@@ -904,7 +1007,6 @@ function lineDlg(devId, pickId) {
     } });
   if (pick) { const sel = $("dlgForm").querySelector("[name=dev]"); if (sel) sel.value = d.id; }
 }
-$("addLineBtn").onclick = () => lineDlg(null);
 $("emptyAdd").onclick = () => lineDlg(null);
 $("addLine").onclick = () => run(async () => { const s = $("newLineSite").value, no = +$("newLineNo").value; if (!s) throw new Error("Add a site first"); if (!(no > 0)) throw new Error("Enter the line number");
   const r = await api.rpc("admin_add_line", { p_site: s, p_name: $("newLineName").value.trim(), p_line_no: no }); $("newLineName").value = ""; $("newLineNo").value = "";
@@ -945,8 +1047,8 @@ $("saveView").onclick = () => {
 };
 
 // ============================== TV MODE ==============================
-function enterTv() { applyTheme(); document.body.classList.add("tv"); $("tvLogo").classList.toggle("hidden", !SET.brand.logo); $("tvExit").classList.remove("hidden"); $("tvClock").classList.remove("hidden"); showTab("overview"); document.documentElement.requestFullscreen?.().catch(() => {}); }
-function exitTv() { document.body.classList.remove("tv"); $("tvLogo").classList.add("hidden"); $("tvExit").classList.add("hidden"); $("tvClock").classList.add("hidden"); if (document.fullscreenElement) document.exitFullscreen?.(); refresh(); }
+function enterTv() { document.body.classList.add("tv"); applyTheme(); $("tvLogo").classList.toggle("hidden", !SET.brand.logo); $("tvExit").classList.remove("hidden"); $("tvClock").classList.remove("hidden"); showTab("overview"); document.documentElement.requestFullscreen?.().catch(() => {}); }
+function exitTv() { document.body.classList.remove("tv"); applyTheme(); $("tvLogo").classList.add("hidden"); $("tvExit").classList.add("hidden"); $("tvClock").classList.add("hidden"); if (document.fullscreenElement) document.exitFullscreen?.(); refresh(); }
 $("tvBtn").onclick = enterTv; $("tvExit").onclick = exitTv;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("tv")) exitTv(); });
 setInterval(() => { if (document.body.classList.contains("tv")) $("tvClock").textContent = `${curSite() ? siteName(curSite()) : "All sites"} · ${tFmt(Date.now(), tzNow())}`; }, 1000);
@@ -980,6 +1082,7 @@ function showTab(t) {
 }
 $("tabs").onclick = e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); };
 $("gearBtn").onclick = () => showTab(TAB === "setup" ? "overview" : "setup");
+$("themeBtn").onclick = () => { PREF.set(document.body.classList.contains("dark") ? "light" : "dark"); if (applyTheme()) refresh(); };
 
 async function refresh() {
   if (busy) { again = true; return; } busy = true; cache = {};
@@ -988,11 +1091,11 @@ async function refresh() {
     $("emptyState").classList.toggle("hidden", !none); $("tab-" + TAB).classList.toggle("hidden", none);
     $("emptyAsk").classList.toggle("hidden", ROLE === "admin");
     if (none) { $("foot").textContent = DEMO ? "SAMPLE DATA" : ""; return; }
-    if (document.body.classList.contains("tv")) { const th = SET.tv.theme; await loadSettings(); if (SET.tv.theme !== th) Object.keys(charts).forEach(k => charts[k]?.destroy()); }
+    if (document.body.classList.contains("tv")) await loadSettings();
     if (TAB === "overview") await renderOverview(); else if (TAB === "pallets") await renderPallets(); else if (TAB === "downtime") await renderDowntime();
     else if (TAB === "materials") await renderMaterials(); else if (TAB === "finished") await renderFinished(); else await renderSetup();
     badges();
-    $("foot").textContent = `Updated ${new Date().toLocaleTimeString()} · refreshes every ${REFRESH_SEC} s · times in ${tzNow()}${DEMO ? " · SAMPLE DATA" : ""}`;
+    $("foot").textContent = `Updated ${new Intl.DateTimeFormat("en-US", { timeZone: tzNow(), timeStyle: "medium" }).format(new Date())} · refreshes every ${REFRESH_SEC} s · times in ${tzLabel(tzNow())}${DEMO ? " · SAMPLE DATA" : ""}`;
   } catch (e) { console.error(e); $("foot").textContent = "Could not load data: " + (e.message || e); }
   finally { busy = false; if (again) { again = false; refresh(); } }
 }
@@ -1010,6 +1113,8 @@ function downloadCsv(name, rows) {
 
 // ============================== DIALOG ==============================
 const friendly = e => { const m = e?.message || String(e);
+  const fn = (m.match(/function (public\.)?(\w+)/) || [])[2];
+  if (/schema cache/i.test(m) && fn) return `This feature needs a database update ("${fn}"). Contact Keya Supply support. (Settings → Data connection → Check database shows what's missing.)`;
   if (/foreign key|still referenced/i.test(m)) return "This item already has history, so it can't be deleted. Untick Active to hide it instead.";
   if (/duplicate key|unique/i.test(m)) return "That name is already used.";
   if (/row-level security|permission denied|Not allowed/i.test(m)) return "Your role doesn't allow this change.";
@@ -1040,7 +1145,7 @@ function openForm(cfg) {
 
 
 // ============================== SETTINGS: logo, company name, TV colours ==============================
-const SET = { brand: { name: "", logo: null, show_name: true }, tv: { theme: "dark" } };
+const SET = { brand: { name: "", logo: null }, tv: { theme: "dark" } };
 async function loadSettings() {
   try { (await api.settings() || []).forEach(r => { if (SET[r.key]) Object.assign(SET[r.key], r.value || {}); }); } catch (e) { console.warn("settings", e); }
   applyBrand(); applyTheme();
@@ -1048,15 +1153,23 @@ async function loadSettings() {
 function applyBrand() {
   const b = SET.brand, name = (b.name || "").trim() || "Keya Supply Co.";
   $("brandLogo").classList.toggle("hidden", !b.logo); if (b.logo) { $("brandLogo").src = b.logo; $("brandLogo").alt = name; $("tvLogo").src = b.logo; }
-  $("brandName").textContent = name; $("brandName").classList.toggle("hidden", !!b.logo && b.show_name === false);
+  $("brandName").textContent = name; $("brandName").classList.toggle("hidden", !!b.logo);
   document.title = "Pallet Count | " + name;
 }
-function applyTheme() { const q = new URLSearchParams(location.search).get("theme");
-  document.body.classList.toggle("tv-light", (q === "light" || q === "dark" ? q : SET.tv.theme) === "light"); }
+// Light / dark: each person's choice (☾ / ☀ button, kept in this browser). TV mode uses the TV setting instead.
+const PREF = { get: () => { try { return localStorage.getItem("pc_theme") || "light"; } catch { return "light"; } }, set: v => { try { localStorage.setItem("pc_theme", v); } catch {} } };
+function applyTheme() {
+  const q = new URLSearchParams(location.search).get("theme"), tv = document.body.classList.contains("tv");
+  const dark = tv ? ((q === "light" || q === "dark" ? q : SET.tv.theme) || "dark") === "dark" : PREF.get() === "dark";
+  const was = document.body.classList.contains("dark"); document.body.classList.toggle("dark", dark);
+  $("themeBtn").textContent = dark ? "☀" : "☾"; $("themeBtn").title = dark ? "Switch to light mode" : "Switch to dark mode";
+  if (was !== dark) Object.keys(charts).forEach(k => { charts[k]?.destroy(); delete charts[k]; });
+  return was !== dark;
+}
 let BR = null;   // brand form draft
 function fillBrandForm() {
   BR = { logo: SET.brand.logo, theme: SET.tv.theme || "dark" };
-  $("brName").value = SET.brand.name || ""; $("brShowName").checked = SET.brand.show_name !== false; $("brFile").value = ""; $("brMsg").textContent = ""; brPreview();
+  $("brName").value = SET.brand.name || ""; $("brFile").value = ""; $("brMsg").textContent = ""; brPreview();
 }
 function brPreview() {
   $("brPrev").classList.toggle("hidden", !BR.logo); $("brNoLogo").classList.toggle("hidden", !!BR.logo); if (BR.logo) $("brPrev").src = BR.logo;
@@ -1082,11 +1195,68 @@ $("tvTheme").onclick = e => { const b = e.target.closest("button"); if (!b) retu
 $("brSave").onclick = async () => {
   $("brSave").disabled = true; $("brMsg").textContent = "Saving…";
   try {
-    await api.rpc("admin_set_setting", { p_key: "brand", p_value: { name: $("brName").value.trim(), logo: BR.logo, show_name: $("brShowName").checked } });
+    await api.rpc("admin_set_setting", { p_key: "brand", p_value: { name: $("brName").value.trim(), logo: BR.logo } });
     await api.rpc("admin_set_setting", { p_key: "tv", p_value: { theme: BR.theme } });
     await loadSettings(); $("brMsg").textContent = "Saved. Everyone sees it at their next refresh.";
   } catch (e) { $("brMsg").textContent = friendly(e); } finally { $("brSave").disabled = false; }
 };
+
+// ============================== CONNECTION (Supabase URL + key) ==============================
+// The URL and key are needed BEFORE anything can be read from Supabase, so they can't be stored in Supabase.
+// Saving here keeps them in this browser only. To change them for everyone, edit SUPABASE_URL / SUPABASE_KEY at the top of index.html.
+const NEEDED_FNS = [["ingest_pallets", { p_device: "", p_key: "", p_log: "", p_total: 0 }], ["admin_setup_line", { p_device: "", p_product: "", p_cans_per_min: 0, p_cans_per_pallet: 0 }],
+  ["delete_stops", { p_stops: [], p_note: null }], ["restore_stops", { p_ids: [] }], ["deleted_stops_list", { p_from: new Date().toISOString(), p_to: new Date().toISOString() }],
+  ["admin_set_setting", { p_key: "x", p_value: {} }], ["line_status", {}]];
+async function checkDb(url, key) {   // which tables/functions exist in the project (works signed out)
+  const c = supabase.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const out = [];
+  try { const r = await c.from("app_settings").select("key").limit(1);
+    out.push(["Reach the project", !(r.error && /fetch|network|Invalid API key|JWT/i.test(r.error.message)), r.error && /fetch|network|Invalid API key|JWT/i.test(r.error.message) ? r.error.message : "ok"]);
+    out.push(["Settings table (logo, TV)", !r.error, r.error ? r.error.message : "ok"]); }
+  catch (e) { out.push(["Reach the project", false, e.message || String(e)]); return out; }
+  for (const [fn, args] of NEEDED_FNS) { const r = await c.rpc(fn, args);
+    const missing = r.error && (r.error.code === "PGRST202" || /schema cache|could not find/i.test(r.error.message));
+    out.push([`Function ${fn}`, !missing, missing ? "missing" : "ok"]); }
+  return out;
+}
+function connShow() {
+  const own = !!(CONN?.url || CONN?.key);
+  $("connInfo").innerHTML = `<table><tbody>
+    <tr><td style="width:160px">Database URL</td><td><code>${esc(SB_URL)}</code></td></tr>
+    <tr><td>Access key</td><td><code>${esc(SB_KEY.slice(0, 14))}…${esc(SB_KEY.slice(-6))}</code></td></tr>
+    <tr><td>Comes from</td><td>${own ? "<b>saved in this browser</b> (overrides the file)" : "index.html (same for everyone)"}</td></tr></tbody></table>
+    <p class="muted" style="margin:10px 0 0">Changing it here affects only this browser. To change it for everyone, edit the two lines at the top of index.html and upload it again.</p>`;
+}
+function connDlg() {
+  openForm({ title: "Data connection", sub: "Use the database URL and the <b>public (publishable)</b> access key, never a secret key. Saved in this browser only; the page reloads.",
+    fields: [{ name: "url", label: "Database URL", value: SB_URL.includes("YOUR-PROJECT") ? "" : SB_URL, placeholder: "https://…" },
+             { name: "key", label: "Public access key", value: SB_KEY.includes("YOUR_") ? "" : SB_KEY, placeholder: "sb_publishable_… or eyJ…" },
+             { type: "html", html: `<p style="margin:4px 0 0"><button type="button" class="small ghost" id="connTest">Test</button> <button type="button" class="small ghost" id="connReset">Use the values in index.html</button></p><div id="connTestOut" class="muted" style="margin-top:8px"></div>` }],
+    submit: "Save and reload", noReload: true,
+    onOpen: f => {
+      $("connTest").onclick = async () => { const v = { url: f.querySelector("[name=url]").value.trim(), key: f.querySelector("[name=key]").value.trim() };
+        if (!/^https:\/\/.+/.test(v.url) || !v.key) return $("connTestOut").textContent = "Enter the URL (https://…) and the key.";
+        $("connTestOut").textContent = "Testing…"; $("connTestOut").innerHTML = checkHtml(await checkDb(v.url, v.key)); };
+      $("connReset").onclick = () => { try { localStorage.removeItem("pc_conn"); } catch {} location.reload(); };
+    },
+    onSubmit: async v => {
+      const url = v.url.trim().replace(/\/+$/, ""), key = v.key.trim();
+      if (!/^https:\/\/[^ ]+$/.test(url)) throw new Error("The URL must start with https://");
+      if (!key) throw new Error("Enter the key");
+      if (/service_role|sb_secret_/i.test(key) || /"role"\s*:\s*"service_role"/.test((() => { try { return atob(key.split(".")[1] || ""); } catch { return ""; } })()))
+        throw new Error("That is a secret key. Never put it in a web page: use the public (publishable) key.");
+      try { localStorage.setItem("pc_conn", JSON.stringify({ url, key })); } catch { throw new Error("This browser blocks saving settings (private mode?)."); }
+      setTimeout(() => location.reload(), 100);
+    } });
+}
+const checkHtml = rows => `<table><tbody>${rows.map(([what, ok, msg]) => `<tr><td>${ok ? "✅" : "❌"}</td><td>${esc(what)}</td><td class="muted">${ok ? "" : esc(msg)}</td></tr>`).join("")}</tbody></table>`
+  + (rows.every(r => r[1]) ? `<p style="color:var(--ok);margin:8px 0 0">All good.</p>`
+     : rows[0] && !rows[0][1] ? `<p style="color:var(--bad);margin:8px 0 0">Can't reach this project: check the URL and key.</p>`
+     : `<p style="color:var(--bad);margin:8px 0 0">The database needs an update before every feature works. Contact Keya Supply support.</p>`);
+$("connEdit").onclick = connDlg; $("loginConn").onclick = connDlg;
+$("connCheck").onclick = async () => { $("connResult").innerHTML = `<p class="muted">Checking…</p>`;
+  if (DEMO) return $("connResult").innerHTML = `<p class="muted">Sample data mode: no database to check.</p>`;
+  $("connResult").innerHTML = checkHtml(await checkDb(SB_URL, SB_KEY)); };
 
 // ============================== START ==============================
 async function showApp(user) {
@@ -1095,7 +1265,7 @@ async function showApp(user) {
   document.body.classList.toggle("can-op", ROLE === "admin" || ROLE === "operator"); document.body.classList.toggle("is-admin", ROLE === "admin");
   $("who").classList.remove("hidden"); $("whoEmail").textContent = user?.email || ""; $("whoRole").textContent = ROLE; $("whoRole").className = "badge " + ROLE;
   if (!DEMO) $("signOut").classList.remove("hidden");
-  $("gearBtn").classList.remove("hidden");
+  $("gearBtn").classList.remove("hidden"); $("themeBtn").classList.remove("hidden");
   const p = new URLSearchParams(location.search);
   if (p.get("site")) { $("siteSel").value = p.get("site"); fillFilters(); if (p.get("line")) $("lineSel").value = p.get("line"); }
   if (["yesterday", "7d", "30d"].includes(p.get("period"))) { PERIOD = p.get("period"); document.querySelectorAll("#periodSeg button").forEach(x => x.classList.toggle("on", x.dataset.p === PERIOD)); }
@@ -1105,7 +1275,7 @@ async function showApp(user) {
   clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !$("dlg").open) refresh(); }, REFRESH_SEC * 1000);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && USER) refresh(); });
-function showLogin() { clearInterval(timer); USER = null; ["app", "tabs", "who", "signOut", "gearBtn"].forEach(id => $(id).classList.add("hidden")); $("login").classList.remove("hidden"); }
+function showLogin() { clearInterval(timer); USER = null; ["app", "tabs", "who", "signOut", "gearBtn", "themeBtn"].forEach(id => $(id).classList.add("hidden")); $("login").classList.remove("hidden"); }
 function startApp() {
   if (DEMO) { api = demoApi; loadSettings(); showApp({ id: "u1", email: "demo@keyasupply.com" }); return; }
   let shown = false; loadSettings();
@@ -1128,10 +1298,10 @@ const demoApi = (() => {
   const tz = DEFAULT_TZ, NOW = Date.now(), MIN = 6e4, HR = 36e5;
   let seed = 7; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const sites = [{ id: "chatham", name: "Chatham", tz, active: true }, { id: "quebec", name: "Quebec", tz, active: true }];
-  const shifts = [{ id: 1, site_id: "chatham", name: "Day", start_time: "06:00:00", end_time: "14:00:00", days: [1, 2, 3, 4, 5, 6], active: true },
-                  { id: 2, site_id: "chatham", name: "Evening", start_time: "14:00:00", end_time: "22:00:00", days: [1, 2, 3, 4, 5, 6], active: true },
-                  { id: 3, site_id: "quebec", name: "Day", start_time: "07:00:00", end_time: "15:00:00", days: [0, 1, 2, 3, 4, 5, 6], active: true },
-                  { id: 4, site_id: "quebec", name: "Evening", start_time: "15:00:00", end_time: "23:00:00", days: [0, 1, 2, 3, 4, 5, 6], active: true }];
+  const shifts = [{ id: 1, site_id: "chatham", name: "Day", start_time: "06:00:00", end_time: "14:00:00", days: [1, 2, 3, 4, 5, 6], active: true, breaks: [{ name: "Coffee", start: "08:30", end: "08:45" }, { name: "Lunch", start: "10:30", end: "11:00" }] },
+                  { id: 2, site_id: "chatham", name: "Evening", start_time: "14:00:00", end_time: "22:00:00", days: [1, 2, 3, 4, 5, 6], active: true, breaks: [{ name: "Dinner", start: "18:00", end: "18:30" }] },
+                  { id: 3, site_id: "quebec", name: "Day", start_time: "07:00:00", end_time: "15:00:00", days: [0, 1, 2, 3, 4, 5, 6], active: true, breaks: [{ name: "Lunch", start: "11:00", end: "11:30" }] },
+                  { id: 4, site_id: "quebec", name: "Evening", start_time: "15:00:00", end_time: "23:00:00", days: [0, 1, 2, 3, 4, 5, 6], active: true, breaks: [{ name: "Dinner", start: "19:00", end: "19:30" }] }];
   const reasons = ["Changeover", "Mechanical breakdown", "Jam / misfeed", "Waiting for blanks", "Waiting for strap", "No operator", "Quality hold", "Other"].map((n, i) => ({ id: i + 1, name: n, category: "unplanned", active: true }))
     .concat(["Planned maintenance", "Break / lunch", "Cleaning"].map((n, i) => ({ id: 9 + i, name: n, category: "planned", active: true })));
   const products = [{ id: 1, site_id: "chatham", name: "12oz 211", active: true }, { id: 2, site_id: "chatham", name: "16oz 211", active: true }, { id: 3, site_id: "chatham", name: "8oz 202", active: true },
@@ -1155,6 +1325,17 @@ const demoApi = (() => {
   const weights = [["Changeover", 3], ["Jam / misfeed", 5], ["Mechanical breakdown", 2], ["Waiting for blanks", 2], ["Waiting for strap", 1], ["No operator", 1], ["Quality hold", 1]];
   const pickReason = () => { const tot = weights.reduce((a, w) => a + w[1], 0); let r = rnd() * tot; for (const [n, w] of weights) { if ((r -= w) <= 0) return reasons.find(x => x.name === n).id; } return 1; };
   // planned intervals for a site
+  // shift breaks (planned downtime) as real time ranges
+  function breaksOf(site, from, to) {
+    const sh = shifts.filter(s => s.site_id === site && s.active), stz = sites.find(s => s.id === site)?.tz || tz, out = [];
+    for (let d = addDays(ymdOf(from, stz), -1); d <= ymdOf(to, stz); d = addDays(d, 1)) {
+      const dow = new Date(d + "T12:00:00Z").getUTCDay();
+      sh.forEach(s => { if (!s.days.includes(dow)) return; (s.breaks || []).forEach(b => { if (!b.start || !b.end) return;
+        const day = b.start < s.start_time.slice(0, 5) ? addDays(d, 1) : d, a = localToUtc(day, b.start, stz);
+        const e = localToUtc(b.end > b.start ? day : addDays(day, 1), b.end, stz); if (e > from && a < to) out.push({ a, e, name: b.name || "Break", shift: s.name }); }); });
+    }
+    return out;
+  }
   function planned(site, from, to, cap = true) {
     const end = cap ? Math.min(to, Date.now()) : to; if (end <= from) return [];
     const sh = shifts.filter(s => s.site_id === site && s.active); if (!sh.length) return [[from, end]];
@@ -1165,7 +1346,7 @@ const demoApi = (() => {
         const b = s.end_time <= s.start_time ? localToUtc(addDays(d, 1), s.end_time.slice(0, 5), stz) : localToUtc(d, s.end_time.slice(0, 5), stz);
         const x = Math.max(a, from), y = Math.min(b, end); if (y > x) out.push([x, y]); });
     }
-    return merge(out);
+    return minus(merge(out), breaksOf(site, from, end).map(b => [b.a, b.e]));
   }
   const merge = iv => { iv.sort((a, b) => a[0] - b[0]); const o = []; iv.forEach(i => { if (o.length && i[0] <= o[o.length - 1][1]) o[o.length - 1][1] = Math.max(o[o.length - 1][1], i[1]); else o.push([...i]); }); return o; };
   const inter = (A, B) => { const o = []; A.forEach(a => B.forEach(b => { const x = Math.max(a[0], b[0]), y = Math.min(a[1], b[1]); if (y > x) o.push([x, y]); })); return merge(o); };
@@ -1277,6 +1458,10 @@ const demoApi = (() => {
         hourly_vs_target: () => { const tzz = a.p_tz || tz; return Array.from({ length: 24 }, (_, h) => { const f = localToUtc(a.p_day, `${String(h).padStart(2, "0")}:00`, tzz), t = f + HR;
           return { hr: h, pallets: scope(a.p_site, a.p_device).reduce((s, d) => s + cnt(d.id, f, t), 0), target: scope(a.p_site, a.p_device).reduce((s, d) => s + mins(planned(d.site_id, f, t, false)) / 60 * (d.target_pph || 0), 0) }; }); },
         stops_list: () => stopsList(from, to, a.p_site, a.p_device),
+        breaks_list: () => sites.filter(x => !a.p_site || x.id === a.p_site).flatMap(x => breaksOf(x.id, from, Math.min(to, Date.now())).filter(b => b.a < Math.min(to, Date.now())).map(b => {
+          const s0 = Math.max(b.a, from), e0 = Math.min(b.e, to, Date.now());
+          return { site_id: x.id, site_name: x.name, shift_name: b.shift, break_name: b.name, start_ts: new Date(s0).toISOString(), end_ts: new Date(e0).toISOString(), minutes: (e0 - s0) / MIN, ongoing: b.e > Date.now() }; }))
+          .sort((p, q) => q.start_ts.localeCompare(p.start_ts)),
         downtime_pareto: () => { const g = {}; stopsList(from, to, a.p_site, a.p_device).forEach(s => { const k = s.reason || "Not tagged yet"; g[k] ??= { reason: k, category: s.category || "unplanned", minutes: 0, stops: 0 }; g[k].minutes += s.minutes; g[k].stops++; });
           return Object.values(g).sort((x, y) => y.minutes - x.minutes); },
         shift_summary: () => { const out = {}; shifts.filter(s => s.active && (!a.p_site || s.site_id === a.p_site)).forEach(s => { const stz = sites.find(x => x.id === s.site_id).tz;
