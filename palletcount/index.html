@@ -18,6 +18,7 @@ button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); 
 button.small { padding:3px 9px; font-size:12.5px; }
 button.link { background:none; color:var(--accent); padding:0; font-size:13px; }
 button.danger { background:var(--bad); }
+button.danger-t { color:var(--bad); margin-left:4px; }
 button:disabled { opacity:.5; cursor:default; }
 input, select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
 header { background:var(--card); border-bottom:1px solid var(--line); padding:0 22px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; min-height:56px; position:sticky; top:0; z-index:5; }
@@ -210,7 +211,8 @@ body.tv .alert { border-color:#1d2a44; } body.tv button.link { display:none; } b
       <div class="card"><h2>Rejected pallets <span class="tools op-only"><button class="small" id="rejectBtn">+ Log rejected</button></span></h2><div class="tw" id="rejTbl"></div></div>
     </div>
     <div class="card"><h2><span>Stops <span class="hint">no pallet for longer than the line's stop limit during a shift</span></span>
-      <span class="tools"><label class="muted"><input type="checkbox" id="untaggedOnly"> needs a reason only</label><button class="small ghost" id="stopsCsv">CSV</button></span></h2>
+      <span class="tools"><label class="muted"><input type="checkbox" id="untaggedOnly"> needs a reason only</label><button class="small ghost" id="stopsCsv">CSV</button>
+        <button class="small ghost admin-only" id="stopsDelAll" title="Delete every stop in this list (e.g. test data)">Delete all listed</button><button class="small ghost admin-only" id="stopsDeleted">Deleted stops…</button></span></h2>
       <div class="tw"><table><thead><tr><th>Line</th><th>Started</th><th>Ended</th><th class="n">Length</th><th>Reason</th><th>Note</th><th></th></tr></thead><tbody id="stopsBody"></tbody></table></div></div>
   </section>
 
@@ -265,8 +267,8 @@ body.tv .alert { border-color:#1d2a44; } body.tv button.link { display:none; } b
 
 <script>
 // ============================== CONFIG ==============================
-const SUPABASE_URL = "https://pxdtmedpuxgqpmjlsbgq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_nKPdvmuBpG8ZbvswJEIOEw_FoPRByay";   // public key; data protected by sign-in + roles
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_KEY = "YOUR_PUBLISHABLE_OR_ANON_KEY";   // public key; data protected by sign-in + roles
 const DEFAULT_TZ   = "America/Toronto";                // used when "All sites" is selected
 const REFRESH_SEC  = 30;                               // auto refresh
 const WORLD_CLASS  = 0.85;                             // OEE benchmark
@@ -532,9 +534,36 @@ async function renderDowntime() {
   $("stopsBody").innerHTML = rows.map(r => `<tr><td>${esc(r.site_name)} ${esc(r.line_name)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td>
     <td>${r.ongoing ? '<span class="badge low">still stopped</span>' : tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td>
     <td>${r.reason ? `${esc(r.reason)}${r.category === "planned" ? ' <span class="badge">planned</span>' : ""}` : '<span class="badge est">needs a reason</span>'}</td><td>${esc(r.note || "")}</td>
-    <td class="act op-only"><button class="small ${r.reason ? "ghost" : ""}" data-s="${stops.indexOf(r)}">${r.reason ? "Change" : "Add reason"}</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No stops ${c.label}</td></tr>`;
+    <td class="act op-only"><button class="small ${r.reason ? "ghost" : ""}" data-s="${stops.indexOf(r)}">${r.reason ? "Change" : "Add reason"}</button><button class="small ghost danger-t admin-only" data-del="${stops.indexOf(r)}" title="Delete this stop: it no longer counts as downtime">Delete</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No stops ${c.label}</td></tr>`;
   $("stopsBody").querySelectorAll("[data-s]").forEach(b => b.onclick = () => tagDlg(stopRows[+b.dataset.s]));
+  $("stopsBody").querySelectorAll("[data-del]").forEach(b => b.onclick = () => delStopsDlg([stopRows[+b.dataset.del]]));
+  $("stopsDelAll").disabled = !rows.length; $("stopsDelAll").dataset.n = rows.length; LISTED_STOPS = rows;
 }
+let LISTED_STOPS = [];
+// ---------- admins: delete stops (test data, not a real stop) and restore them ----------
+function delStopsDlg(list) {
+  if (!list.length) return;
+  const c = periodCtx(), one = list.length === 1 ? list[0] : null, total = list.reduce((a, r) => a + +r.minutes, 0);
+  openForm({ title: one ? `Delete this stop on ${one.site_name} ${one.line_name}?` : `Delete all ${list.length} stops listed?`,
+    sub: (one ? `${tFmt(+new Date(one.start_ts), c.tz)} – ${one.ongoing ? "now" : tFmt(+new Date(one.end_ts), c.tz, false)} · ${hm(+one.minutes)}. ` : `${hm(total)} of downtime, ${c.label}. `)
+      + "Deleted time no longer counts as downtime or as planned time, so it doesn't lower OEE. Pallets are not touched. You can restore it from <b>Deleted stops…</b>",
+    fields: [{ name: "note", label: "Why (optional)", placeholder: "e.g. test data, board not installed yet" }],
+    submit: one ? "Delete stop" : `Delete ${list.length} stops`, danger: true,
+    onSubmit: v => api.rpc("delete_stops", { p_stops: list.map(r => ({ device: r.device_id, start: r.start_ts, end: r.ongoing ? null : r.end_ts })), p_note: v.note || null }) });
+}
+$("stopsDelAll").onclick = () => delStopsDlg($("untaggedOnly").checked ? LISTED_STOPS : stopRows);
+$("stopsDeleted").onclick = async () => {
+  const c = periodCtx(), s = curSite() || null, d = curDev() || null;
+  let rows; try { rows = await api.rpc("deleted_stops_list", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }) || []; } catch (e) { return alertDlg(friendly(e)); }
+  openForm({ title: `Deleted stops · ${c.label}`, sub: rows.length ? "Restore a stop to count it as downtime again." : "No deleted stops in this period.",
+    fields: rows.length ? [{ type: "html", html: `<div class="tw" style="max-height:340px;overflow:auto"><table><thead><tr><th>Line</th><th>From</th><th>To</th><th class="n">Length</th><th>Deleted by</th><th></th></tr></thead><tbody>${rows.map(r =>
+      `<tr><td>${esc(r.site_name)} ${esc(r.line_name)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td><td>${tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td><td>${esc(r.created_by_email || "")}</td>
+       <td><button type="button" class="small ghost" data-rest="${r.id}">Restore</button></td></tr>`).join("")}</tbody></table></div>` }] : [],
+    submit: rows.length > 1 ? `Restore all ${rows.length}` : "Close", noCancel: !rows.length || rows.length === 1,
+    onOpen: f => f.querySelectorAll("[data-rest]").forEach(b => b.onclick = async () => { b.disabled = true;
+      try { await api.rpc("restore_stops", { p_ids: [+b.dataset.rest] }); b.closest("tr").remove(); refresh(); } catch (e) { $("dlgErr").textContent = friendly(e); b.disabled = false; } }),
+    onSubmit: rows.length > 1 ? () => api.rpc("restore_stops", { p_ids: rows.map(r => r.id) }) : null });
+};
 $("untaggedOnly").onchange = () => refresh();
 $("stopsCsv").onclick = () => downloadCsv("stops", stopRows);
 function tagDlg(r) {
@@ -999,7 +1028,7 @@ const demoApi = (() => {
     materials.push({ id: materials.length + 1, site_id: d.site_id, device_id: d.id, name: "PET strap 1/2in", category: "strap", unit: "ft", pack_name: "coil", pack_size: 10000, low_stock: 30000, qty_per_pallet: 120, active: true });
     materials.push({ id: materials.length + 1, site_id: d.site_id, device_id: d.id, name: d.id === "chatham-l4" ? "Blank 202" : d.id === "quebec-l3" ? "Blank 209 slim" : "Blank 211", category: "blank", unit: "blanks", pack_name: "skid", pack_size: 50000, low_stock: 50000, qty_per_pallet: d.cans_per_pallet, active: true });
   });
-  const ev = {}, tags = [], rejects = [], txns = [], layouts = []; let tagId = 1, rejId = 1, txId = 1, layId = 1;
+  const ev = {}, tags = [], rejects = [], txns = [], layouts = [], deleted = []; let delId = 1, tagId = 1, rejId = 1, txId = 1, layId = 1;
   const weights = [["Changeover", 3], ["Jam / misfeed", 5], ["Mechanical breakdown", 2], ["Waiting for blanks", 2], ["Waiting for strap", 1], ["No operator", 1], ["Quality hold", 1]];
   const pickReason = () => { const tot = weights.reduce((a, w) => a + w[1], 0); let r = rnd() * tot; for (const [n, w] of weights) { if ((r -= w) <= 0) return reasons.find(x => x.name === n).id; } return 1; };
   // planned intervals for a site
@@ -1060,12 +1089,13 @@ const demoApi = (() => {
     const e = ev[d.id] || []; let prev = from; for (const t of e) { if (t < from && t > from - 2 * 864e5) prev = t; if (t >= from) break; }
     const pts = [prev, ...e.filter(t => t >= from && t < end), end], gaps = [];
     for (let i = 1; i < pts.length; i++) if (pts[i] - pts[i - 1] > d.stop_min * MIN) gaps.push([pts[i - 1], pts[i]]);
-    return inter(merge(gaps), planned(d.site_id, from, to, true)).filter(g => g[1] - g[0] > d.stop_min * MIN);
+    return minus(inter(merge(gaps), planned(d.site_id, from, to, true)), delFor(d.id)).filter(g => g[1] - g[0] > d.stop_min * MIN);
   }
+  function delFor(dev) { return deleted.filter(x => x.device_id === dev).map(x => [x.start_ts, x.end_ts]); }
   function devOee(d, from, to) {
     let P = planned(d.site_id, from, to, true);
     const pt = tags.filter(t => t.device_id === d.id && reasons.find(r => r.id === t.reason_id)?.category === "planned").map(t => [t.start_ts, t.end_ts ?? Date.now()]);
-    P = minus(P, pt);
+    P = minus(minus(P, pt), delFor(d.id));
     const S = inter(devStops(d, from, to), P), pm = mins(P), dm = mins(S), end = Math.min(to, Date.now());
     const pallets = cnt(d.id, from, end), rj = rejects.filter(r => r.device_id === d.id && +new Date(r.ts) >= from && +new Date(r.ts) < end).reduce((a, r) => a + r.qty, 0);
     const ideal = d.target_pph ? Math.max(pm - dm, 0) / 60 * d.target_pph : null;
@@ -1137,6 +1167,12 @@ const demoApi = (() => {
           return { device_id: d.id, line_name: d.name, line_no: d.line_no, site_id: d.site_id, site_name: sites.find(s => s.id === d.site_id).name, product_name: products.find(p => p.id === d.product_id)?.name,
             target_pph: d.target_pph, state, since: state === "stopped" ? new Date(lp).toISOString() : null, last_pallet: lp && new Date(lp).toISOString(), last_seen: d.last_seen,
             today: o.pallets, this_hour: cnt(d.id, localToUtc(ymdOf(Date.now(), tz), new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(new Date()) + ":00", tz), Date.now() + 1), today_target: mins(planned(d.site_id, today0, Date.now(), true)) / 60 * d.target_pph, oee: o.oee, availability: o.availability, performance: o.performance, quality: o.quality }; }),
+        delete_stops: () => { a.p_stops.forEach(x => { const s0 = ms(x.start), e0 = Math.min(x.end ? ms(x.end) : Date.now(), Date.now()); if (e0 <= s0) return;
+            deleted.push({ id: delId++, device_id: x.device, start_ts: s0, end_ts: e0, note: a.p_note, created_by_email: "demo@keyasupply.com" }); }); return a.p_stops.length; },
+        restore_stops: () => { const n = deleted.length; for (let i = deleted.length - 1; i >= 0; i--) if (!a.p_ids || a.p_ids.includes(deleted[i].id)) deleted.splice(i, 1); return n - deleted.length; },
+        deleted_stops_list: () => deleted.filter(x => x.end_ts > from && x.start_ts < to && (!a.p_device || x.device_id === a.p_device) && (!a.p_site || devById2(x.device_id)?.site_id === a.p_site))
+          .map(x => { const d = devById2(x.device_id); return { ...x, line_name: d.name, site_name: sites.find(s => s.id === d.site_id).name, start_ts: new Date(x.start_ts).toISOString(), end_ts: new Date(x.end_ts).toISOString(), minutes: (x.end_ts - x.start_ts) / MIN }; })
+          .sort((p, q) => q.start_ts.localeCompare(p.start_ts)),
         tag_stop: () => { for (let i = tags.length - 1; i >= 0; i--) if (tags[i].device_id === a.p_device && tags[i].start_ts <= (a.p_end ? ms(a.p_end) : Date.now()) && (tags[i].end_ts ?? Date.now()) >= ms(a.p_start)) tags.splice(i, 1);
           tags.push({ id: tagId++, device_id: a.p_device, start_ts: ms(a.p_start), end_ts: a.p_end ? ms(a.p_end) : null, reason_id: a.p_reason, note: a.p_note }); return 1; },
         log_reject: () => { rejects.push({ id: rejId++, device_id: a.p_device, ts: new Date().toISOString(), qty: a.p_qty, reason: a.p_reason, note: a.p_note, created_by_email: "demo@keyasupply.com" });
