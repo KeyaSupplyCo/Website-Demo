@@ -99,7 +99,7 @@ tr.sel td { background:var(--sel) !important; } tr.site td { background:var(--so
 .andon { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:12px; }
 .lt { border-radius:12px; padding:12px 14px; color:#fff; cursor:pointer; transition:transform .12s; } .lt:hover { transform:translateY(-1px); }
 .lt.running { background:linear-gradient(135deg,#12a150,#0e8a44); } .lt.stopped { background:linear-gradient(135deg,#e0392d,#c22a1f); }
-.lt.offline { background:linear-gradient(135deg,#526079,#3f4b61); } .lt.off_shift { background:linear-gradient(135deg,#98a2b3,#838da0); }
+.lt.offline { background:linear-gradient(135deg,#526079,#3f4b61); } .lt.idle { background:linear-gradient(135deg,#98a2b3,#838da0); }
 .lt .nm { font-weight:700; } .lt .st { font-size:12.5px; opacity:.95; }
 .lt .cnt { font-size:28px; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums; } .lt .cnt small { font-size:13px; font-weight:500; opacity:.9; }
 .lt .pb { height:5px; background:rgba(255,255,255,.3); border-radius:4px; margin-top:5px; overflow:hidden; } .lt .pb > div { height:100%; background:#fff; }
@@ -108,6 +108,21 @@ tr.sel td { background:var(--sel) !important; } tr.site td { background:var(--so
 .bars .row .prog { margin:0; height:9px; }
 .alert { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
 .alert:last-child { border-bottom:0; }
+/* timeline: running / stopped / not running per line */
+.tl { display:grid; grid-template-columns:190px 1fr 64px; gap:10px; align-items:center; margin:7px 0; }
+.tl .bar { position:relative; height:18px; background:var(--soft); border-radius:5px; overflow:hidden; }
+.tl .bar span { position:absolute; top:0; bottom:0; } .tl .bar .r { background:var(--ok); } .tl .bar .s { background:var(--bad); }
+.tl .pct { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; font-size:13.5px; }
+.tl-axis { display:grid; grid-template-columns:190px 1fr 64px; gap:10px; } .tl-axis div { position:relative; height:16px; font-size:11px; color:var(--muted); }
+.tl-axis div span { position:absolute; transform:translateX(-50%); white-space:nowrap; } .tl-axis div span:first-child { transform:none; }
+.tl-key { font-size:12px; color:var(--muted); font-weight:400; display:flex; gap:12px; align-items:center; }
+.tl-key i { width:12px; height:10px; border-radius:3px; display:inline-block; margin-right:-6px; } .tl-key i.r { background:var(--ok); } .tl-key i.s { background:var(--bad); } .tl-key i.o { background:var(--soft); border:1px solid var(--line); }
+/* raw materials: one card per site, each material once, chips show the lines using it */
+.uchip { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; background:var(--soft); border-radius:12px; padding:2px 9px; margin:2px 4px 2px 0; white-space:nowrap; }
+.uchip i { width:8px; height:8px; border-radius:2px; display:inline-block; } .uchip b { font-weight:600; }
+tr.cat td { background:var(--soft); font-weight:700; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); padding:6px 8px; }
+.usage-row { display:grid; grid-template-columns:1fr 150px; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); }
+.usage-row label { display:flex; gap:8px; align-items:center; color:var(--ink) !important; margin:0 !important; } .usage-row input[type=number] { width:100%; }
 /* raw materials: one colour per line */
 .linecard { margin-bottom:16px; border-left:5px solid var(--lc, var(--accent)); padding-top:0; overflow:hidden; }
 .linecard > h2 { margin:0 -20px 10px; padding:13px 20px; background:linear-gradient(90deg, color-mix(in srgb, var(--lc) 14%, var(--card)), var(--card) 75%); border-bottom:1px solid var(--line); }
@@ -152,7 +167,9 @@ body.tv header, body.tv .toolbar, body.tv .foot { display:none !important; }
 body.tv main { max-width:none; padding:16px 16px 44px; } body.tv { font-size:16px; }
 body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } body.tv button.link { display:none; }
 #tvLogo { position:fixed; bottom:6px; left:14px; max-height:30px; max-width:180px; opacity:.9; }
-#tvExit { position:fixed; top:8px; right:10px; z-index:9; opacity:.3; } #tvExit:hover { opacity:1; }
+#tvExit { position:fixed; top:10px; right:12px; z-index:9; opacity:.5; } #tvExit:hover { opacity:1; }
+#tvTabs { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:9; opacity:.75; box-shadow:var(--shadow); } #tvTabs:hover { opacity:1; }
+body.tv main { padding-top:58px !important; }
 #tvClock { position:fixed; bottom:8px; right:14px; color:var(--muted); font-size:14px; }
 </style>
 </head>
@@ -161,8 +178,7 @@ body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } bod
   <h1 id="brand"><img id="brandLogo" class="hidden" alt=""><span id="brandName">Keya Supply Co.</span></h1>
   <nav id="tabs" class="hidden">
     <button data-tab="overview" class="on">Overview</button>
-    <button data-tab="pallets">Pallet Count</button>
-    <button data-tab="downtime">Downtime <span class="cnt hidden" id="untagCnt"></span></button>
+    <button data-tab="pallets">Production</button>
     <button data-tab="materials">Raw Materials <span class="cnt hidden" id="lowCnt"></span></button>
     <button data-tab="finished">Finished Goods</button>
     <button data-tab="setup" class="hidden">Setup</button>
@@ -206,14 +222,14 @@ body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } bod
   <section id="tab-overview">
     <div class="kpis">
       <div class="card kpi"><div class="label">OEE <span id="oScope"></span></div><div class="value" id="oOee">–</div>
-        <div class="mini"><span>Availability <b id="oA">–</b></span><span>Performance <b id="oP">–</b></span><span>Quality <b id="oQ">–</b></span></div></div>
+        <div class="mini"><span>Availability <b id="oA">–</b></span><span>Performance <b id="oP">–</b></span></div></div>
       <div class="card kpi"><div class="label">Pallets</div><div class="value" id="oPal">–</div><div class="sub" id="oPalSub"></div><div class="prog"><div id="oPalBar"></div></div></div>
-      <div class="card kpi"><div class="label">Downtime</div><div class="value" id="oDown">–</div><div class="sub" id="oDownSub"></div></div>
+      <div class="card kpi"><div class="label">Stopped time</div><div class="value" id="oDown">–</div><div class="sub" id="oDownSub"></div></div>
       <div class="card kpi"><div class="label">Pallets lost</div><div class="value" id="oLost">–</div><div class="sub" id="oLostSub"></div></div>
     </div>
-    <div class="card mb"><h2>Lines right now <span class="hint">click a line to see it on Pallet Count</span></h2><div id="andon"></div></div>
-    <div class="grid3">
-      <div class="card"><h2>Biggest losses <button class="link" data-go="downtime">Downtime →</button></h2><div id="oLosses"></div></div>
+    <div class="card mb"><h2>Lines right now <span class="hint">click a line to see it on Production</span></h2><div id="andon"></div></div>
+    <div class="card mb"><h2><span>Timeline <span class="hint" id="oTlHint"></span></span><span class="tl-key"><i class="r"></i>running <i class="s"></i>stopped <i class="o"></i>not running</span></h2><div id="oTimeline"></div></div>
+    <div class="grid2">
       <div class="card"><h2>Inventory alerts <button class="link" data-go="materials">Raw Materials →</button></h2><div id="oAlerts"></div></div>
       <div class="card"><h2>Finished goods <button class="link" data-go="finished">Finished Goods →</button></h2><div id="oFinished"></div></div>
     </div>
@@ -228,38 +244,21 @@ body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } bod
       <div class="card kpi"><div class="label">Last 7 days</div><div class="value" id="k7d">–</div></div>
     </div>
     <div class="card mb"><h2>Lines <span class="hint">click a line or site to filter · OEE for <span id="lPer"></span></span></h2>
-      <div class="tw"><table id="lines" class="click"><thead><tr><th>Line</th><th>Making</th><th>Status</th><th class="n">This hour</th><th class="n">Today</th><th class="n">Target so far</th><th class="n">OEE</th><th>Last update</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="tw"><table id="lines" class="click"><thead><tr><th>Line</th><th>Making</th><th>Status</th><th class="n">This hour</th><th class="n">Today</th><th class="n">Expected so far</th><th class="n">OEE</th><th>Last pallet</th></tr></thead><tbody></tbody></table></div></div>
     <div class="grid2">
-      <div class="card"><h2><span>Hour by hour vs target</span><span class="hint" id="hrSum"></span></h2><div class="chart"><canvas id="cHourly"></canvas></div></div>
-      <div class="card"><h2>Pallets per day vs target <span class="hint" id="dayHint"></span></h2><div class="chart"><canvas id="cDaily"></canvas></div></div>
+      <div class="card"><h2><span>Hour by hour vs expected</span><span class="hint" id="hrSum"></span></h2><div class="chart"><canvas id="cHourly"></canvas></div></div>
+      <div class="card"><h2>Pallets per day vs expected <span class="hint" id="dayHint"></span></h2><div class="chart"><canvas id="cDaily"></canvas></div></div>
     </div>
     <div class="grid2">
       <div class="card"><h2>OEE trend <span class="hint">world class ≥ 85%</span></h2><div class="chart"><canvas id="cOee"></canvas></div></div>
-      <div class="card"><h2>Shift comparison <span class="tools"><button class="small ghost" id="shiftCsv">CSV</button></span></h2><div class="tw" id="shiftTbl"></div></div>
+      <div class="card"><h2><span>Longest stops <span class="hint" id="stopHint"></span></span><span class="tools"><button class="small ghost" id="stopCsv">CSV</button></span></h2><div class="tw" id="stopTbl"></div></div>
     </div>
-    <div class="card"><h2>Most recent pallets</h2><div class="tw"><table><thead><tr><th>#</th><th>Time</th><th>Site</th><th>Line</th></tr></thead><tbody id="recent"></tbody></table></div></div>
+    <div class="card mb"><h2><span>Timeline <span class="hint" id="pTlHint"></span></span><span class="tl-key"><i class="r"></i>running <i class="s"></i>stopped <i class="o"></i>not running</span></h2><div id="pTimeline"></div></div>
+    <div class="card"><h2>Most recent pallets</h2><div class="tw"><table><thead><tr><th>Line</th><th>Pallet #</th><th>Time</th></tr></thead><tbody id="recent"></tbody></table></div></div>
   </section>
 
   <!-- ===================== DOWNTIME ===================== -->
-  <section id="tab-downtime" class="hidden">
-    <div class="kpis">
-      <div class="card kpi"><div class="label">Unplanned downtime</div><div class="value" id="dDown">–</div><div class="sub" id="dDownSub"></div></div>
-      <div class="card kpi"><div class="label">Unplanned stops</div><div class="value" id="dStops">–</div><div class="sub" id="dStopsSub"></div></div>
-      <div class="card kpi"><div class="label">Planned downtime</div><div class="value" id="dPlanned">–</div><div class="sub" id="dPlannedSub">breaks, cleaning: not counted against OEE</div></div>
-      <div class="card kpi"><div class="label">Rejected pallets</div><div class="value" id="dRej">–</div><div class="sub" id="dRejSub"></div></div>
-    </div>
-    <div class="grid2">
-      <div class="card"><h2>Downtime by reason <span class="hint">unplanned</span></h2><div class="chart"><canvas id="cPareto"></canvas></div></div>
-      <div class="card"><h2>Rejected pallets <span class="tools op-only"><button class="small" id="rejectBtn">+ Log rejected</button></span></h2><div class="tw" id="rejTbl"></div></div>
-    </div>
-    <div class="card mb"><h2><span>Planned downtime <span class="hint">shift breaks and stops given a planned reason · not counted against OEE</span></span>
-      <span class="tools"><button class="small ghost" id="planCsv">CSV</button></span></h2>
-      <div class="tw"><table><thead><tr><th>Line</th><th>Started</th><th>Ended</th><th class="n">Length</th><th>Type</th><th>Reason</th><th>Note</th><th></th></tr></thead><tbody id="planBody"></tbody></table></div></div>
-    <div class="card"><h2><span>Unplanned downtime <span class="hint">no pallet for longer than the line's stop limit during a shift</span></span>
-      <span class="tools"><label class="muted"><input type="checkbox" id="untaggedOnly"> needs a reason only</label><button class="small ghost" id="stopsCsv">CSV</button>
-        <button class="small ghost admin-only" id="stopsDelAll" title="Delete every stop in this list (e.g. test data)">Delete all listed</button><button class="small ghost admin-only" id="stopsDeleted">Deleted stops…</button></span></h2>
-      <div class="tw"><table><thead><tr><th>Line</th><th>Started</th><th>Ended</th><th class="n">Length</th><th>Reason</th><th>Note</th><th></th></tr></thead><tbody id="stopsBody"></tbody></table></div></div>
-  </section>
+
 
   <!-- ===================== RAW MATERIALS (strap, blanks per line) ===================== -->
   <section id="tab-materials" class="hidden">
@@ -289,18 +288,12 @@ body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } bod
   <!-- ===================== SETUP ===================== -->
   <section id="tab-setup" class="hidden">
     <div class="pills" id="setupPills">
-      <button data-s="lines" class="on">Lines</button><button data-s="shifts">Shifts</button><button data-s="reasons">Downtime reasons</button>
+      <button data-s="lines" class="on">Lines</button>
       <button data-s="products">Products</button><button data-s="sites">Sites</button><button data-s="users">Users</button><button data-s="brand">Logo &amp; TV</button><button data-s="conn">Data connection</button>
     </div>
     <div class="card" data-sec="lines"><h2>Lines <span class="hint">every registered line counter · only lines added to the dashboard are shown to users</span></h2>
-      <div class="tw"><table><thead><tr><th>Line</th><th>Device ID</th><th>Status</th><th>Making</th><th class="n">Speed</th><th class="n">Target / hr</th><th class="n">Stop after</th><th>Last data</th><th></th></tr></thead><tbody id="setLines"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Line</th><th>Device ID</th><th>Status</th><th>Making</th><th class="n">Speed</th><th class="n">Target / hr</th><th class="n">Stop after</th><th class="n">Off after</th><th class="n">Break allow.</th><th>Last data</th><th></th></tr></thead><tbody id="setLines"></tbody></table></div>
       <div class="addrow"><span class="muted">Register a new line counter:</span><select id="newLineSite"></select><input id="newLineName" placeholder="Line name (e.g. Line 5)"><input id="newLineNo" type="number" min="1" placeholder="Line #" style="width:90px"><button id="addLine">Register line</button></div></div>
-    <div class="card hidden" data-sec="shifts"><h2>Shifts <span class="hint">planned production time · no shifts = 24/7</span></h2>
-      <div class="tw"><table><thead><tr><th>Site</th><th>Shift</th><th>Time</th><th>Breaks (planned)</th><th>Days</th><th>Active</th><th></th></tr></thead><tbody id="setShifts"></tbody></table></div>
-      <div class="addrow"><button id="addShift">Add shift…</button></div></div>
-    <div class="card hidden" data-sec="reasons"><h2>Downtime reasons <span class="hint">planned reasons don't count against OEE</span></h2>
-      <div class="tw"><table><thead><tr><th>Reason</th><th>Type</th><th>Active</th><th></th></tr></thead><tbody id="setReasons"></tbody></table></div>
-      <div class="addrow"><input id="newReason" placeholder="New reason"><select id="newReasonCat"><option value="unplanned">Unplanned</option><option value="planned">Planned</option></select><button id="addReason">Add</button></div></div>
     <div class="card hidden" data-sec="products"><h2>Products <span class="hint">value per pallet shows lost pallets in dollars</span></h2>
       <div class="tw"><table><thead><tr><th>Line</th><th>Product</th><th>Value per pallet ($)</th><th class="n">On hand</th><th>Active</th><th></th></tr></thead><tbody id="setProducts"></tbody></table></div>
       <div class="addrow hidden"><select id="newProdSite"></select><input id="newProdName"><button id="addProd">Add product</button></div><p class="muted" style="margin:10px 0 0">Each line's product is created and changed in ⚙ Line settings.</p></div>
@@ -331,14 +324,15 @@ body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } bod
   </section>
   <div class="foot" id="foot"></div>
 </main>
+<div id="tvTabs" class="seg hidden"><button data-tv="overview">Overview</button><button data-tv="pallets">Production</button><button data-tv="materials">Raw Materials</button><button data-tv="finished">Finished Goods</button></div>
 <button id="tvExit" class="ghost small hidden">Exit TV</button><div id="tvClock" class="hidden"></div><img id="tvLogo" class="hidden" alt="">
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
 <script>
 // ============================== CONFIG ==============================
-const SUPABASE_URL = "https://pxdtmedpuxgqpmjlsbgq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_nKPdvmuBpG8ZbvswJEIOEw_FoPRByay";   // public key; data protected by sign-in + roles
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_KEY = "YOUR_PUBLISHABLE_OR_ANON_KEY";   // public key; data protected by sign-in + roles
 const DEFAULT_TZ   = "America/Toronto";                // used when "All sites" is selected
 const REFRESH_SEC  = 30;                               // auto refresh
 const WORLD_CLASS  = 0.85;                             // OEE benchmark
@@ -379,7 +373,7 @@ const tFmt = (ms, tz, withDate = true) => new Intl.DateTimeFormat("en-US", { tim
 
 
 // ============================== STATE ==============================
-let M = { sites: [], devices: [], products: [], materials: [], shifts: [], reasons: [] };
+let M = { sites: [], devices: [], products: [], materials: [], bom: [], shifts: [], reasons: [] };
 let ROLE = "viewer", USER = null, TAB = "overview", PERIOD = "today", SETUP = "lines", VIEWS = [];
 let charts = {}, timer, busy = false, again = false, cache = {};
 const activeSites = () => M.sites.filter(s => s.active !== false);
@@ -436,12 +430,13 @@ const realApi = {
   meta: async () => {
     const q = (t, cols, ord) => sb.from(t).select(cols).order(ord);
     const r = await Promise.all([q("sites", "id,name,tz,active", "name"),
-      q("devices", "id,name,site_id,line_no,product_id,active,target_pph,stop_min,last_seen,cans_per_min,cans_per_pallet", "line_no"),
+      q("devices", "id,name,site_id,line_no,product_id,active,target_pph,stop_min,off_gap_min,break_allow_min,last_seen,cans_per_min,cans_per_pallet", "line_no"),
       q("products", "id,site_id,device_id,name,on_hand,active,value_per_pallet", "name"),
       q("materials", "id,site_id,device_id,name,category,unit,pack_name,pack_size,low_stock,qty_per_pallet,on_hand,active", "name"),
-      q("shifts", "id,site_id,name,start_time,end_time,days,active,breaks", "start_time"), q("downtime_reasons", "id,name,category,active", "name")]);
-    const [sites, devices, products, materials, shifts, reasons] = r.map(chk);
-    return { sites, devices, products, materials, shifts, reasons };
+      q("line_bom", "device_id,material_id,qty_per_pallet", "device_id"),
+    ]);
+    const [sites, devices, products, materials, bom] = r.map(chk);
+    return { sites, devices, products, materials, bom, shifts: [], reasons: [] };
   },
   recent: async ids => { let q = sb.from("pallet_events").select("seq,ts,device_id,ts_estimated").order("ts", { ascending: false }).limit(15);
     if (ids) q = q.in("device_id", ids.length ? ids : ["-"]); return chk(await q); },
@@ -453,6 +448,9 @@ const realApi = {
   rejects: async (from, to, ids) => { let q = sb.from("rejects").select("id,device_id,ts,qty,reason,note,created_by_email")
     .gte("ts", iso(from)).lt("ts", iso(to)).order("ts", { ascending: false }).limit(100); if (ids) q = q.in("device_id", ids.length ? ids : ["-"]); return chk(await q); },
   insert: async (t, row) => chk(await sb.from(t).insert(row).select()),
+  // which lines use a material and how much per pallet (replaces all of that material's rows)
+  setUsage: async (materialId, rows) => { chk(await sb.from("line_bom").delete().eq("material_id", materialId));
+    if (rows.length) chk(await sb.from("line_bom").insert(rows.map(r => ({ material_id: materialId, device_id: r.device_id, qty_per_pallet: r.qty })))); },
   update: async (t, match, row) => { let q = sb.from(t).update(row); for (const k in match) q = q.eq(k, match[k]); if (!chk(await q.select()).length) throw new Error("Not allowed"); },
   remove: async (t, match) => { let q = sb.from(t).delete(); for (const k in match) q = q.eq(k, match[k]); if (!chk(await q.select()).length) throw new Error("Not allowed or not found"); },
   users: async () => chk(await sb.rpc("admin_list_users")),
@@ -469,13 +467,13 @@ function need(key) {
     daily: () => api.rpc("oee_daily", { p_days: c.days, p_tz: c.tz, p_site: s, p_device: d }),
     hourly: () => api.rpc("hourly_vs_target", { p_day: c.day, p_tz: c.tz, p_site: s, p_device: d }),
     stops: () => api.rpc("stops_list", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }),
-    breaks: () => api.rpc("breaks_list", { p_from: iso(c.from), p_to: iso(c.to), p_site: s }).catch(e => { console.warn("breaks_list", e); return []; }),
+    timeline: () => api.rpc("line_timeline", { p_from: iso(c.from), p_to: iso(Math.min(c.to, Date.now())), p_site: s, p_device: d }),
     pareto: () => api.rpc("downtime_pareto", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }),
     shifts: () => api.rpc("shift_summary", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }),
     status: () => api.rpc("line_status", { p_tz: c.tz }),
     materials: () => api.view("material_stock"),
     finished: () => api.view("product_stock"),
-    recent: () => api.recent(scopeIds()),
+    recent: () => api.recent((scopeIds() || activeDevs().map(x => x.id)).filter(id => activeDevs().some(x => x.id === id))),
     rejects: () => api.rejects(c.from, c.to, scopeIds()),
   };
   return (cache[key] = Promise.resolve(map[key]()));
@@ -503,52 +501,72 @@ const cssVar = v => getComputedStyle(document.body).getPropertyValue(v).trim();
 const TC = () => document.body.classList.contains("dark") ? { grid: "#1f2b45", ink: "#c9d3e6", ref: "#7f8ea8" } : { grid: "#eef0f3", ink: "#344054", ref: "#98a2b3" };
 const opts = (extra = {}) => ({ maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: TC().grid } }, x: { grid: { display: false } } }, ...extra });
 const dayLab = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const linesState = { running: "Running", stopped: "Stopped", offline: "Offline", off_shift: "Off shift" };
-const stateCol = { running: "var(--ok)", stopped: "var(--bad)", offline: "#475467", off_shift: "var(--off)" };
+const linesState = { running: "Running", stopped: "Stopped", offline: "Offline", idle: "Not running" };
+const stateCol = { running: "var(--ok)", stopped: "var(--bad)", offline: "#475467", idle: "var(--off)" };
 
 // materials helpers
 const daysLeft = m => +m.avg_daily_use > 0 ? +m.on_hand / +m.avg_daily_use : null;
+// a material is site stock; with a line selected, show only what that line uses
+const usageOf = m => Array.isArray(m.usage) ? m.usage : M.bom.filter(b => b.material_id == m.id).map(b => ({ device_id: b.device_id, qty: b.qty_per_pallet }));
+const matScope = m => m.active !== false && activeSites().some(x => x.id === m.site_id) && (!curSite() || m.site_id === curSite())
+  && (!curDev() || usageOf(m).some(u => u.device_id === curDev()));
 const isLow = m => +m.on_hand < 0 || (m.low_stock != null && +m.on_hand < +m.low_stock);
 const isWarn = m => isLow(m) || (daysLeft(m) != null && daysLeft(m) < DAYS_WARN);
 
 // ============================== OVERVIEW ==============================
 async function renderOverview() {
   const c = periodCtx();
-  const [rows, status, par, mats, fin, stops] = await Promise.all([need("oee"), need("status"), need("pareto"), need("materials"), need("finished"), need("stops")]);
+  const [rows, status, mats, fin, stops, tl] = await Promise.all([need("oee"), need("status"), need("materials"), need("finished"), need("stops"), need("timeline")]);
   const t = agg(rows);
   $("oScope").textContent = `· ${c.label}`;
   $("oOee").textContent = pct(t.OEE); $("oOee").style.color = oeeColor(t.OEE);
-  $("oA").textContent = pct(t.A); $("oP").textContent = pct(t.P); $("oQ").textContent = pct(t.Q);
+  $("oA").textContent = pct(t.A); $("oP").textContent = pct(t.P);
   $("oPal").textContent = fmt(t.pallets);
-  $("oPalSub").textContent = t.target ? `${pct(t.pallets / t.target)} of ${fmt(t.target)} target (shift time at target speed)` : "set line targets in Setup";
+  $("oPalSub").textContent = t.target ? `${pct(t.pallets / t.target)} of ${fmt(t.target)} expected while running` : "no running time yet";
   $("oPalBar").style.width = t.target ? Math.min(100, t.pallets / t.target * 100) + "%" : "0"; $("oPalBar").style.background = t.target && t.pallets >= t.target * 0.85 ? "var(--ok)" : "var(--warn)";
   $("oDown").textContent = hrs(t.down); $("oDown").style.color = t.down > 0 ? "var(--bad)" : "";
-  const unt = stops.filter(s => !s.reason).length;
-  $("oDownSub").textContent = `${pct(t.planned ? t.down / t.planned : null)} of shift time · ${stops.length} stops${unt ? ` · ${unt} need a reason` : ""}`;
+  $("oDownSub").textContent = `${pct(t.planned ? t.down / t.planned : null)} of running time · ${stops.length} stop${stops.length === 1 ? "" : "s"}`;
   $("oLost").textContent = t.target ? fmt(t.lost) : "–";
-  $("oLostSub").textContent = !t.target ? "set line targets in Setup" : t.hasVal ? `≈ $${fmt(t.lostVal)} vs running at target all shift` : "vs target all shift · add $ per pallet in Setup → Products";
+  $("oLostSub").textContent = !t.target ? "no running time yet" : t.hasVal ? `≈ $${fmt(t.lostVal)} vs expected while running` : "vs expected while running · add $ per pallet in Settings → Products";
   // andon
   const st = status.filter(r => inScope(r.site_id, r.device_id));
   $("andon").innerHTML = st.length ? `<div class="andon">${st.map(r => {
-    const since = r.state === "stopped" && r.since ? ` ${hm((Date.now() - new Date(r.since)) / 6e4)}` : r.state === "offline" && r.last_seen ? ` since ${tFmt(+new Date(r.last_seen), c.tz, false)}` : "";
+    const since = r.state === "stopped" && r.since ? ` ${hm((Date.now() - new Date(r.since)) / 6e4)}` : r.state === "offline" && r.last_seen ? ` since ${tFmt(+new Date(r.last_seen), c.tz, false)}` : r.state === "idle" && r.since ? ` · last pallet ${tFmt(+new Date(r.since), c.tz)}` : "";
     const tgt = +r.today_target || 0;
     return `<div class="lt ${r.state}" data-site="${esc(r.site_id)}" data-dev="${esc(r.device_id)}"><div class="nm">${esc(r.site_name)} · ${esc(r.line_name)}</div>
       <div class="st">${linesState[r.state]}${since}${r.product_name ? " · " + esc(r.product_name) : ""}</div>
-      <div class="cnt">${fmt(r.today)} <small>${tgt ? "/ " + fmt(tgt) + " target" : "today"}</small></div>${tgt ? `<div class="pb"><div style="width:${Math.min(100, r.today / tgt * 100)}%"></div></div>` : ""}
-      <div class="ft"><span>OEE today ${pct(r.oee)}</span><span>${r.target_pph ? fmt(r.target_pph, 1) + "/hr target" : ""}</span></div></div>`; }).join("")}</div>` : `<div class="empty">No lines yet</div>`;
+      <div class="cnt">${fmt(r.today)} <small>${tgt ? "/ " + fmt(tgt) + " expected" : "today"}</small></div>${tgt ? `<div class="pb"><div style="width:${Math.min(100, r.today / tgt * 100)}%"></div></div>` : ""}
+      <div class="ft"><span>OEE today ${pct(r.oee)}</span><span>${r.target_pph ? fmt(r.target_pph, 1) + "/hr" : ""}</span></div></div>`; }).join("")}</div>` : `<div class="empty">No lines yet</div>`;
   $("andon").querySelectorAll(".lt").forEach(x => x.onclick = () => { if (document.body.classList.contains("tv")) return; setFilter(x.dataset.site, x.dataset.dev); showTab("pallets"); });
-  // losses
-  const un = par.filter(p => p.category !== "planned"), tot = un.reduce((a, p) => a + +p.minutes, 0);
-  $("oLosses").innerHTML = un.length ? `<div class="bars">${un.slice(0, 5).map(p => `<div class="row"><span>${esc(p.reason)}</span><div class="prog"><div style="width:${p.minutes / tot * 100}%;background:${p.reason === "Not tagged yet" ? "#98a2b3" : "#f04438"}"></div></div><b class="n" style="text-align:right">${hrs(+p.minutes)}</b></div>`).join("")}</div>` : `<div class="empty">No unplanned stops ${c.label}</div>`;
+  renderTimeline($("oTimeline"), tl, c, $("oTlHint"));
   // inventory alerts
-  const al = mats.filter(m => m.active !== false && inScope(m.site_id, m.device_id) && isWarn(m)).sort((a, b) => (daysLeft(a) ?? 99) - (daysLeft(b) ?? 99));
+  const al = mats.filter(m => matScope(m) && isWarn(m)).sort((a, b) => (daysLeft(a) ?? 99) - (daysLeft(b) ?? 99));
   $("oAlerts").innerHTML = al.length ? al.slice(0, 6).map(m => { const d = daysLeft(m);
-    return `<div class="alert"><span>${m.device_id ? lineTag(m.device_id) : `<b>${esc(m.site_name)}</b>`} <span class="muted">${esc(m.name)}</span></span><span class="badge ${isLow(m) || (d != null && d < 1) ? "low" : "warn"}">${d == null ? "low" : d < 0.1 ? "out" : fmt(d, 1) + " days"}</span></div>`; }).join("") : `<div class="empty">All materials have ${DAYS_WARN}+ days of stock</div>`;
+    return `<div class="alert"><span><b>${esc(m.site_name)}</b> · ${esc(m.name)} <span class="muted">${usageOf(m).length ? usageOf(m).map(u => esc(u.line || devById(u.device_id)?.name || "")).join(", ") : ""}</span></span><span class="badge ${isLow(m) || (d != null && d < 1) ? "low" : "warn"}">${d == null ? "low" : d < 0.1 ? "out" : fmt(d, 1) + " days"}</span></div>`; }).join("") : `<div class="empty">All materials have ${DAYS_WARN}+ days of stock</div>`;
   // finished
   const fl = fin.filter(p => p.active !== false && finScope(p)), ft = fl.reduce((a, p) => a + +p.on_hand, 0);
   $("oFinished").innerHTML = `<div class="kpi"><div class="value" style="margin:0 0 6px">${fmt(ft)} <span class="muted" style="font-size:14px;font-weight:400">pallets on hand</span></div></div>` +
     fl.slice(0, 7).map(p => `<div class="alert"><span>${p.device_id ? lineTag(p.device_id) : esc(p.site_name)} <span class="muted">${esc(p.name)}</span></span><b>${fmt(p.on_hand)}</b></div>`).join("");
   setStatus(st);
+}
+// Timeline: one bar per line, green = running, red = stopped, empty = not running
+function renderTimeline(el, segs, c, hintEl) {
+  const from = c.from, to = Math.min(c.to, Date.now()), span = Math.max(1, to - from);
+  const devs = activeDevs().filter(d => inScope(d.site_id, d.id)).sort((a, b) => siteName(a.site_id).localeCompare(siteName(b.site_id)) || a.line_no - b.line_no);
+  const pos = t => Math.max(0, Math.min(100, (t - from) / span * 100));
+  const days = span > 36 * 36e5, step = days ? (span > 10 * 864e5 ? 5 : 1) * 864e5 : (span > 12 * 36e5 ? 3 : span > 6 * 36e5 ? 2 : 1) * 36e5;
+  const ticks = []; let t0 = days ? localToUtc(ymdOf(from, c.tz), "00:00", c.tz) : Math.ceil(from / 36e5) * 36e5;
+  for (let t = t0; t <= to; t += step) if (t >= from) ticks.push(t);
+  const lab = t => days ? new Intl.DateTimeFormat("en-US", { timeZone: c.tz, month: "short", day: "numeric" }).format(new Date(t)) : new Intl.DateTimeFormat("en-US", { timeZone: c.tz, hour: "numeric" }).format(new Date(t)).replace(" ", "").toLowerCase();
+  el.innerHTML = devs.length ? devs.map(d => {
+    const mine = segs.filter(x => x.device_id === d.id), run = mine.reduce((a, x) => a + (+new Date(x.end_ts) - +new Date(x.start_ts)), 0);
+    const stop = mine.filter(x => x.kind === "stop").reduce((a, x) => a + (+new Date(x.end_ts) - +new Date(x.start_ts)), 0);
+    return `<div class="tl"><div>${lineTag(d.id)}</div><div class="bar">${mine.map(x => { const a = +new Date(x.start_ts), b = +new Date(x.end_ts);
+      return `<span class="${x.kind === "stop" ? "s" : "r"}" style="left:${pos(a)}%;width:${Math.max(0.15, pos(b) - pos(a))}%" title="${x.kind === "stop" ? "Stopped" : "Running"} ${tFmt(a, c.tz)} – ${tFmt(b, c.tz, false)} (${hm((b - a) / 6e4)})"></span>`; }).join("")}</div>
+      <div class="pct" title="share of the running time actually producing" style="color:${run ? oeeColor((run - stop) / run) : "var(--muted)"}">${run ? pct((run - stop) / run) : "–"}</div></div>`; }).join("")
+    + `<div class="tl-axis"><div></div><div>${ticks.map(t => `<span style="left:${pos(t)}%">${lab(t)}</span>`).join("")}</div><div></div></div>`
+    : `<div class="empty">No lines yet</div>`;
+  if (hintEl) hintEl.textContent = `${c.label} · % = running time without stops`;
 }
 function setStatus(st) {
   const on = st.filter(r => r.state === "running").length, stopped = st.filter(r => r.state === "stopped").length, off = st.filter(r => r.state === "offline").length;
@@ -558,7 +576,7 @@ function setStatus(st) {
 // ============================== PALLET COUNT ==============================
 async function renderPallets() {
   const c = periodCtx();
-  const [k, status, oee, hourly, daily, shifts, recent] = await Promise.all([need("kpis"), need("status"), need("oee"), need("hourly"), need("daily"), need("shifts"), need("recent")]);
+  const [k, status, oee, hourly, daily, stops, recent, tl] = await Promise.all([need("kpis"), need("status"), need("oee"), need("hourly"), need("daily"), need("stops"), need("recent"), need("timeline")]);
   const kk = k[0] || {};
   $("kToday").textContent = fmt(kk.today); $("kHour").textContent = fmt(kk.this_hour); $("kYest").textContent = fmt(kk.yesterday); $("k7d").textContent = fmt(kk.last_7d);
   $("lPer").textContent = c.label;
@@ -572,8 +590,8 @@ async function renderPallets() {
     for (const r of list) {
       const o = oeeBy[r.device_id], since = r.state === "stopped" && r.since ? ` ${hm((Date.now() - new Date(r.since)) / 6e4)}` : "";
       html += `<tr class="${curDev() === r.device_id ? "sel" : ""}" data-site="${esc(r.site_id)}" data-dev="${esc(r.device_id)}"><td style="padding-left:22px">${lineTag(r.device_id, r.line_name)}</td><td>${esc(r.product_name || "–")}</td>
-        <td><span class="dot" style="background:${stateCol[r.state]}"></span> ${linesState[r.state]}${since}</td><td class="n">${fmt(r.this_hour ?? "")}</td><td class="n">${fmt(r.today)}</td><td class="n">${r.today_target != null ? fmt(r.today_target) : "–"}</td>
-        <td class="n" style="color:${oeeColor(o?.oee)};font-weight:600" title="A ${pct(o?.availability)} · P ${pct(o?.performance)} · Q ${pct(o?.quality)}">${pct(o?.oee)}</td><td>${r.last_seen ? tFmt(+new Date(r.last_seen), s.tz) : "–"}</td></tr>`;
+        <td><span class="dot" style="background:${stateCol[r.state]}"></span> ${linesState[r.state]}${since}</td><td class="n">${fmt(r.this_hour ?? "")}</td><td class="n">${fmt(r.today)}</td><td class="n">${r.today_target != null ? fmt(r.today_target, 1) : "–"}</td>
+        <td class="n" style="color:${oeeColor(o?.oee)};font-weight:600" title="A ${pct(o?.availability)} · P ${pct(o?.performance)} · Q ${pct(o?.quality)}">${pct(o?.oee)}</td><td>${r.last_pallet ? tFmt(+new Date(r.last_pallet), s.tz) : "–"}</td></tr>`;
     }
   }
   $("lines").querySelector("tbody").innerHTML = html || `<tr><td colspan="8" class="empty">No lines yet</td></tr>`;
@@ -581,16 +599,16 @@ async function renderPallets() {
   // hourly
   const nowH = c.day === ymdOf(Date.now(), c.tz) ? +new Intl.DateTimeFormat("en-US", { timeZone: c.tz, hour: "numeric", hourCycle: "h23" }).format(new Date()) : 24;
   let ca = 0, ct = 0; hourly.forEach(r => { if (r.hr < nowH || nowH === 24) { ca += +r.pallets; ct += +r.target; } else if (r.hr === nowH) ca += +r.pallets; });
-  $("hrSum").innerHTML = `${c.day === ymdOf(Date.now(), c.tz) ? "today" : c.day}: <b>${fmt(ca)}</b> vs <b>${fmt(ct)}</b> target${ct ? ` <span style="color:${ca >= ct ? "var(--ok)" : "var(--bad)"}">(${ca >= ct ? "+" : ""}${fmt(ca - ct)})</span>` : ""}`;
+  $("hrSum").innerHTML = `${c.day === ymdOf(Date.now(), c.tz) ? "today" : c.day}: <b>${fmt(ca)}</b> vs <b>${fmt(ct)}</b> expected${ct ? ` <span style="color:${ca >= ct ? "var(--ok)" : "var(--bad)"}">(${ca >= ct ? "+" : ""}${fmt(ca - ct)})</span>` : ""}`;
   mkChart("cHourly", { data: { labels: hourly.map(r => `${r.hr % 12 || 12}${r.hr < 12 ? "a" : "p"}`), datasets: [
     { type: "bar", label: "Pallets", data: hourly.map(r => +r.pallets), backgroundColor: hourly.map(r => barColor(+r.pallets, +r.target, r.hr < nowH)), borderRadius: 3 },
-    { type: "line", label: "Target", data: hourly.map(r => +r.target), borderColor: TC().ink, borderDash: [5, 4], pointRadius: 0, stepped: "middle" }] },
+    { type: "line", label: "Expected", data: hourly.map(r => +r.target), borderColor: TC().ink, borderDash: [5, 4], pointRadius: 0, stepped: "middle" }] },
     options: opts({ plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 12 } } } }) });
   // daily
   $("dayHint").textContent = `last ${c.days} days`;
   mkChart("cDaily", { data: { labels: daily.map(r => dayLab(r.day)), datasets: [
     { type: "bar", label: "Pallets", data: daily.map(r => +r.pallets), backgroundColor: daily.map((r, i) => barColor(+r.pallets, +r.target, i < daily.length - 1)), borderRadius: 3 },
-    { type: "line", label: "Target", data: daily.map(r => +r.target || null), borderColor: TC().ink, borderDash: [5, 4], pointRadius: 0 }] },
+    { type: "line", label: "Expected", data: daily.map(r => +r.target || null), borderColor: TC().ink, borderDash: [5, 4], pointRadius: 0 }] },
     options: opts({ plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 12 } } } }) });
   // oee trend
   const A = r => +r.planned_min > 0 ? (r.planned_min - r.down_min) / r.planned_min : null, P = r => +r.ideal > 0 ? r.pallets / r.ideal : null,
@@ -602,127 +620,45 @@ async function renderPallets() {
     { label: "World class", data: daily.map(() => WORLD_CLASS * 100), borderColor: TC().ref, borderDash: [6, 4], pointRadius: 0 }] },
     options: opts({ plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: x => `${x.dataset.label}: ${x.parsed.y}%` } } },
       scales: { y: { min: 0, suggestedMax: 100, grid: { color: TC().grid }, ticks: { callback: v => v + "%" } }, x: { grid: { display: false } } } }) });
-  // shifts
-  $("shiftTbl").innerHTML = shifts.length ? `<table><thead><tr><th>Site</th><th>Shift</th><th class="n">Pallets</th><th class="n">Per shift</th><th class="n">Downtime</th><th class="n">OEE</th></tr></thead><tbody>${shifts.map(r => {
-    const a = r.planned_min > 0 ? (r.planned_min - r.down_min) / r.planned_min : null, p = +r.ideal > 0 ? r.pallets / r.ideal : null, q = r.pallets > 0 ? (r.pallets - r.rejects) / r.pallets : null, o = a != null && p != null && q != null ? a * Math.min(p, 1.5) * q : null;
-    return `<tr><td>${esc(r.site_name)}</td><td><b>${esc(r.shift_name)}</b></td><td class="n">${fmt(r.pallets)}</td><td class="n">${fmt(r.instances ? r.pallets / r.instances : 0)}</td><td class="n">${hm(+r.down_min)}</td><td class="n" style="color:${oeeColor(o)};font-weight:700">${pct(o)}</td></tr>`; }).join("")}</tbody></table>`
-    : `<div class="empty">Add shifts in Setup to compare them</div>`;
-  $("recent").innerHTML = recent.slice(0, 10).map(r => { const d = devById(r.device_id); return `<tr><td>${fmt(r.seq)}</td><td>${tFmt(+new Date(r.ts), c.tz)}${r.ts_estimated ? ' <span class="badge est" title="time estimated">~</span>' : ""}</td><td>${esc(siteName(d?.site_id))}</td><td>${esc(d?.name || r.device_id)}</td></tr>`; }).join("") || `<tr><td colspan="4" class="empty">No pallets yet</td></tr>`;
+  // longest stops (no reasons needed)
+  STOPS = stops.slice().sort((x, y) => +y.minutes - +x.minutes);
+  $("stopHint").textContent = `${c.label} · gap longer than the line's stop limit`;
+  $("stopTbl").innerHTML = STOPS.length ? `<table><thead><tr><th>Line</th><th>From</th><th>To</th><th class="n">Length</th></tr></thead><tbody>${STOPS.slice(0, 8).map(r =>
+    `<tr><td>${lineTag(r.device_id)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td><td>${r.ongoing ? '<span class="badge low">still stopped</span>' : tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n"><b>${hm(+r.minutes)}</b></td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">No stops ${c.label}</div>`;
+  renderTimeline($("pTimeline"), tl, c, $("pTlHint"));
+  $("recent").innerHTML = recent.filter(r => activeDevs().some(d => d.id === r.device_id) && inScope(devById(r.device_id)?.site_id, r.device_id)).slice(0, 10).map(r =>
+    `<tr><td>${lineTag(r.device_id)}</td><td>${fmt(r.seq)}</td><td>${tFmt(+new Date(r.ts), c.tz)}${r.ts_estimated ? ' <span class="badge est" title="time estimated">~</span>' : ""}</td></tr>`).join("") || `<tr><td colspan="3" class="empty">No pallets yet</td></tr>`;
   setStatus(status.filter(r => inScope(r.site_id, r.device_id)));
 }
-$("shiftCsv").onclick = async () => downloadCsv("shifts", await need("shifts"));
-
-// ============================== DOWNTIME ==============================
-let stopRows = [];
-async function renderDowntime() {
-  const c = periodCtx();
-  const [stops, par, oee, rej, brks] = await Promise.all([need("stops"), need("pareto"), need("oee"), need("rejects"), need("breaks")]);
-  stopRows = stops;
-  const unStops = stops.filter(r => r.category !== "planned"), plStops = stops.filter(r => r.category === "planned");
-  const brkIn = (brks || []).filter(b => !curDev() || b.site_id === devById(curDev())?.site_id);
-  const un = par.filter(p => p.category !== "planned"), unMin = un.reduce((a, p) => a + +p.minutes, 0);
-  const plMin = plStops.reduce((a, r) => a + +r.minutes, 0) + brkIn.reduce((a, b) => a + +b.minutes, 0);
-  const t = agg(oee), untagged = stops.filter(s => !s.reason).length;
-  $("dDown").textContent = hrs(unMin); $("dDownSub").textContent = `${pct(t.planned ? t.down / t.planned : null)} of shift time · ${c.label}`;
-  $("dStops").textContent = fmt(unStops.length); $("dStopsSub").innerHTML = untagged ? `<span style="color:var(--bad)">${untagged} need a reason</span>` : "all have a reason";
-  $("dPlanned").textContent = hrs(plMin); $("dPlannedSub").textContent = `${brkIn.length} breaks · ${plStops.length} planned stops · not counted against OEE`;
-  const rq = rej.reduce((a, r) => a + +r.qty, 0); $("dRej").textContent = fmt(rq); $("dRejSub").textContent = `quality ${pct(t.Q)} · ${c.label}`;
-  let cum = 0;
-  mkChart("cPareto", { data: { labels: un.map(r => r.reason), datasets: [
-    { type: "bar", label: "Minutes", data: un.map(r => +r.minutes), backgroundColor: un.map(r => r.reason === "Not tagged yet" ? "#98a2b3" : "#f04438"), borderRadius: 3, yAxisID: "y" },
-    { type: "line", label: "Cumulative", data: un.map(r => +((cum += +r.minutes) / (unMin || 1) * 100).toFixed(1)), borderColor: TC().ink, pointRadius: 2, yAxisID: "y2" }] },
-    options: opts({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => x.datasetIndex ? `${x.parsed.y}% cumulative` : `${fmt(x.parsed.y)} min · ${un[x.dataIndex].stops} stops` } } },
-      scales: { y: { beginAtZero: true, grid: { color: TC().grid }, title: { display: true, text: "minutes" } }, y2: { position: "right", min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + "%" } }, x: { grid: { display: false } } } }) });
-  $("rejTbl").innerHTML = rej.length ? `<table><thead><tr><th>When</th><th>Line</th><th class="n">Pallets</th><th>Reason</th><th>By</th></tr></thead><tbody>${rej.slice(0, 12).map(r => { const d = devById(r.device_id);
-    return `<tr><td>${tFmt(+new Date(r.ts), c.tz)}</td><td>${lineTag(r.device_id)}</td><td class="n">${fmt(r.qty)}</td><td>${esc(r.reason || "")}</td><td>${esc(r.created_by_email || "")}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">No rejected pallets ${c.label}</div>`;
-  // planned: shift breaks (per site) + stops given a planned reason
-  const plan = [...brkIn.map(b => ({ kind: "break", ...b })), ...plStops.map(r => ({ kind: "stop", ...r }))].sort((x, y) => String(y.start_ts).localeCompare(String(x.start_ts)));
-  PLAN_ROWS = plan;
-  $("planBody").innerHTML = plan.map(r => r.kind === "break"
-    ? `<tr><td><span class="lname">${esc(r.site_name)} <span class="muted" style="font-weight:400">· all lines</span></span></td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td>
-        <td>${r.ongoing ? '<span class="badge planned">now</span>' : tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td>
-        <td><span class="badge break">Break</span></td><td>${esc(r.break_name)} <span class="muted">· ${esc(r.shift_name)} shift</span></td><td></td><td></td></tr>`
-    : `<tr><td>${lineTag(r.device_id)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td>
-        <td>${r.ongoing ? '<span class="badge planned">now</span>' : tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td>
-        <td><span class="badge planned">Planned</span></td><td>${esc(r.reason)}</td><td>${esc(r.note || "")}</td>
-        <td class="act op-only"><button class="small ghost" data-s="${stops.indexOf(r) >= 0 ? stops.indexOf(r) : stops.findIndex(x => x.device_id === r.device_id && x.start_ts === r.start_ts)}">Change</button><button class="small ghost danger-t admin-only" data-del="${stops.findIndex(x => x.device_id === r.device_id && x.start_ts === r.start_ts)}">Delete</button></td></tr>`).join("")
-    || `<tr><td colspan="8" class="empty">No planned downtime ${c.label}${M.shifts.length ? "" : " · add shifts and their breaks in Settings"}</td></tr>`;
-  // unplanned
-  const rows = $("untaggedOnly").checked ? unStops.filter(r => !r.reason) : unStops;
-  $("stopsBody").innerHTML = rows.map(r => `<tr><td>${lineTag(r.device_id)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td>
-    <td>${r.ongoing ? '<span class="badge low">still stopped</span>' : tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td>
-    <td>${r.reason ? esc(r.reason) : '<span class="badge est">needs a reason</span>'}</td><td>${esc(r.note || "")}</td>
-    <td class="act op-only"><button class="small ${r.reason ? "ghost" : ""}" data-s="${stops.indexOf(r)}">${r.reason ? "Change" : "Add reason"}</button><button class="small ghost danger-t admin-only" data-del="${stops.indexOf(r)}" title="Delete this stop: it no longer counts as downtime">Delete</button></td></tr>`).join("")
-    || `<tr><td colspan="7" class="empty">No unplanned stops ${c.label}</td></tr>`;
-  $("planBody").querySelectorAll("[data-s]").forEach(b => b.onclick = () => tagDlg(stopRows[+b.dataset.s]));
-  $("planBody").querySelectorAll("[data-del]").forEach(b => b.onclick = () => delStopsDlg([stopRows[+b.dataset.del]]));
-  $("stopsBody").querySelectorAll("[data-s]").forEach(b => b.onclick = () => tagDlg(stopRows[+b.dataset.s]));
-  $("stopsBody").querySelectorAll("[data-del]").forEach(b => b.onclick = () => delStopsDlg([stopRows[+b.dataset.del]]));
-  $("stopsDelAll").disabled = !rows.length; $("stopsDelAll").dataset.n = rows.length; LISTED_STOPS = rows;
-}
-let LISTED_STOPS = [], PLAN_ROWS = [];
-// ---------- admins: delete stops (test data, not a real stop) and restore them ----------
-function delStopsDlg(list) {
-  if (!list.length) return;
-  const c = periodCtx(), one = list.length === 1 ? list[0] : null, total = list.reduce((a, r) => a + +r.minutes, 0);
-  openForm({ title: one ? `Delete this stop on ${one.site_name} ${one.line_name}?` : `Delete all ${list.length} stops listed?`,
-    sub: (one ? `${tFmt(+new Date(one.start_ts), c.tz)} – ${one.ongoing ? "now" : tFmt(+new Date(one.end_ts), c.tz, false)} · ${hm(+one.minutes)}. ` : `${hm(total)} of downtime, ${c.label}. `)
-      + "Deleted time no longer counts as downtime or as planned time, so it doesn't lower OEE. Pallets are not touched. You can restore it from <b>Deleted stops…</b>",
-    fields: [{ name: "note", label: "Why (optional)", placeholder: "e.g. test data, board not installed yet" }],
-    submit: one ? "Delete stop" : `Delete ${list.length} stops`, danger: true,
-    onSubmit: v => api.rpc("delete_stops", { p_stops: list.map(r => ({ device: r.device_id, start: r.start_ts, end: r.ongoing ? null : r.end_ts })), p_note: v.note || null }) });
-}
-$("stopsDelAll").onclick = () => delStopsDlg(LISTED_STOPS);
-$("stopsDeleted").onclick = async () => {
-  const c = periodCtx(), s = curSite() || null, d = curDev() || null;
-  let rows; try { rows = await api.rpc("deleted_stops_list", { p_from: iso(c.from), p_to: iso(c.to), p_site: s, p_device: d }) || []; } catch (e) { return alertDlg(friendly(e)); }
-  openForm({ title: `Deleted stops · ${c.label}`, sub: rows.length ? "Restore a stop to count it as downtime again." : "No deleted stops in this period.",
-    fields: rows.length ? [{ type: "html", html: `<div class="tw" style="max-height:340px;overflow:auto"><table><thead><tr><th>Line</th><th>From</th><th>To</th><th class="n">Length</th><th>Deleted by</th><th></th></tr></thead><tbody>${rows.map(r =>
-      `<tr><td>${esc(r.site_name)} ${esc(r.line_name)}</td><td>${tFmt(+new Date(r.start_ts), c.tz)}</td><td>${tFmt(+new Date(r.end_ts), c.tz, false)}</td><td class="n">${hm(+r.minutes)}</td><td>${esc(r.created_by_email || "")}</td>
-       <td><button type="button" class="small ghost" data-rest="${r.id}">Restore</button></td></tr>`).join("")}</tbody></table></div>` }] : [],
-    submit: rows.length > 1 ? `Restore all ${rows.length}` : "Close", noCancel: !rows.length || rows.length === 1,
-    onOpen: f => f.querySelectorAll("[data-rest]").forEach(b => b.onclick = async () => { b.disabled = true;
-      try { await api.rpc("restore_stops", { p_ids: [+b.dataset.rest] }); b.closest("tr").remove(); refresh(); } catch (e) { $("dlgErr").textContent = friendly(e); b.disabled = false; } }),
-    onSubmit: rows.length > 1 ? () => api.rpc("restore_stops", { p_ids: rows.map(r => r.id) }) : null });
-};
-$("untaggedOnly").onchange = () => refresh();
-$("stopsCsv").onclick = () => downloadCsv("unplanned-downtime", LISTED_STOPS);
-$("planCsv").onclick = () => downloadCsv("planned-downtime", PLAN_ROWS);
-function tagDlg(r) {
-  const c = periodCtx();
-  openForm({ title: `Why did ${r.site_name} ${r.line_name} stop?`, sub: `${tFmt(+new Date(r.start_ts), c.tz)} – ${r.ongoing ? "now" : tFmt(+new Date(r.end_ts), c.tz, false)} · ${hm(+r.minutes)}`,
-    fields: [{ name: "reason", label: "Reason", type: "select", value: r.reason_id || "", options: [{ value: "", label: "– choose –" }, ...M.reasons.filter(x => x.active !== false).map(x => ({ value: x.id, label: x.name + (x.category === "planned" ? " (planned)" : "") }))] },
-             { name: "note", label: "Note (optional)", value: r.note || "" }],
-    submit: "Save reason", onSubmit: async v => { if (!v.reason) throw new Error("Choose a reason");
-      await api.rpc("tag_stop", { p_device: r.device_id, p_start: r.start_ts, p_end: r.ongoing ? null : r.end_ts, p_reason: +v.reason, p_note: v.note || null }); } });
-}
-$("rejectBtn").onclick = () => openForm({ title: "Log rejected pallets", sub: "Lowers OEE quality and removes the pallets from finished stock.",
-  fields: [{ name: "dev", label: "Line", type: "select", value: curDev() || "", options: activeDevs().filter(d => !curSite() || d.site_id === curSite()).map(d => ({ value: d.id, label: `${siteName(d.site_id)} · ${d.name}` })) },
-           { name: "qty", label: "Pallets", type: "number", min: 1, step: 1, value: 1 }, { name: "reason", label: "Reason", placeholder: "crushed, wrap failure, quality hold…" }, { name: "note", label: "Note" }],
-  submit: "Log", onSubmit: async v => { if (!(+v.qty > 0)) throw new Error("Enter pallets"); await api.rpc("log_reject", { p_device: v.dev, p_qty: +v.qty, p_reason: v.reason || null, p_note: v.note || null }); } });
+let STOPS = [];
+$("stopCsv").onclick = () => downloadCsv("stops", STOPS.map(r => ({ line: `${r.site_name} ${r.line_name}`, from: r.start_ts, to: r.end_ts, minutes: r.minutes })));
 
 // ============================== STRAPS & BLANKS (per line) ==============================
 let matRows = [];
 async function renderMaterials() {
   const c = periodCtx(); matRows = await need("materials");
-  const devs = activeDevs().filter(d => inScope(d.site_id, d.id)).sort((a, b) => siteName(a.site_id).localeCompare(siteName(b.site_id)) || a.line_no - b.line_no);
-  $("matLines").innerHTML = devs.map(d => {
-    const list = matRows.filter(m => m.device_id === d.id && m.active !== false), p = prodById(d.product_id);
-    return `<div class="card linecard" style="--lc:${lineColor(d.id)}"><h2><span><span class="ln">${esc(siteName(d.site_id))} · ${esc(d.name)}</span><span class="sub">${p ? "making " + esc(p.name) : ""}</span></span>
-      <span class="tools admin-only"><button class="small ghost" data-lineset="${esc(d.id)}">⚙ Line settings</button><button class="small ghost" data-addmat="${esc(d.id)}">+ Add material</button></span></h2>
-      ${list.length ? `<div class="tw"><table><thead><tr><th>Material</th><th class="n">Uses / pallet</th><th class="n">On hand</th><th class="n">In packs</th><th class="n">Used today</th><th class="n">Avg / day</th><th class="n">Days left</th><th>Runs out</th><th></th></tr></thead><tbody>${list.map(m => {
-        const dl = daysLeft(m), out = dl != null ? new Intl.DateTimeFormat("en-US", { timeZone: c.tz, month: "short", day: "numeric" }).format(new Date(Date.now() + Math.max(0, dl) * 864e5)) : "–";
-        return `<tr><td>${esc(m.name)} <span class="badge cat-${esc(m.category || "other")}">${CAT[m.category] || "Other"}</span>${isLow(m) ? ' <span class="badge low">Low</span>' : ""}</td>
-          <td class="n">${m.qty_per_pallet != null ? fmt(m.qty_per_pallet, 2) + " " + esc(m.unit) : '<span class="badge warn">not set</span>'}</td>
+  const CATS = [["strap", "Strap"], ["blank", "Blanks"], ["other", "Other"]];
+  const chip = u => { const d = devById(u.device_id); return `<span class="uchip" title="${esc(fmt(u.qty, 2))} per pallet"><i style="background:${lineColor(u.device_id)}"></i>${esc(u.line || d?.name || u.device_id)} <b>${fmt(u.qty, 2)}</b></span>`; };
+  const sitesIn = activeSites().filter(x => !curSite() || x.id === curSite());
+  $("matLines").innerHTML = sitesIn.map(st => {
+    const list = matRows.filter(m => m.site_id === st.id && matScope(m));
+    const rows = CATS.map(([k, label]) => { const g = list.filter(m => (m.category || "other") === k); if (!g.length) return "";
+      return `<tr class="cat"><td colspan="9">${label}</td></tr>` + g.map(m => {
+        const dl = daysLeft(m), out = dl != null ? new Intl.DateTimeFormat("en-US", { timeZone: c.tz, month: "short", day: "numeric" }).format(new Date(Date.now() + Math.max(0, dl) * 864e5)) : "–", us = usageOf(m);
+        return `<tr><td><b>${esc(m.name)}</b>${isLow(m) ? ' <span class="badge low">Low</span>' : ""}</td>
+          <td>${us.length ? us.map(chip).join("") : '<span class="badge warn">not used by any line</span>'}${us.length ? `<div class="muted" style="font-size:11.5px">${esc(m.unit)} per pallet</div>` : ""}</td>
           <td class="n${+m.on_hand < 0 ? " neg" : ""}"><b>${fmt(m.on_hand)}</b> ${esc(m.unit)}</td><td class="n">${m.pack_size ? fmt(m.on_hand / m.pack_size, 1) + " " + esc(m.pack_name || "packs") : "–"}</td>
           <td class="n">${fmt(m.used_today)}</td><td class="n">${fmt(m.avg_daily_use)}</td>
           <td class="n" style="${dl != null && dl < DAYS_WARN ? "color:var(--bad);font-weight:700" : dl != null && dl < 7 ? "color:var(--warn);font-weight:700" : ""}">${dl == null ? "–" : fmt(Math.max(0, dl), 1)}</td><td>${out}</td>
-          <td class="act"><span class="op-only"><button class="small" data-recv="${m.id}">Receive</button><button class="small ghost" data-mcount="${m.id}">Count</button></span><button class="small ghost admin-only" data-medit="${m.id}">Edit</button></td></tr>`; }).join("")}</tbody></table></div>`
-        : `<div class="empty">No materials set for this line${ROLE === "admin" ? " · click + Add material (e.g. PET strap 120 ft per pallet, Blank 211 50 per pallet)" : ""}</div>`}</div>`;
-  }).join("") || `<div class="card mb"><div class="empty">No lines yet</div></div>`;
+          <td class="act"><span class="op-only"><button class="small" data-recv="${m.id}">Receive</button><button class="small ghost" data-mcount="${m.id}">Count</button></span><button class="small ghost admin-only" data-medit="${m.id}">Edit</button></td></tr>`; }).join(""); }).join("");
+    return `<div class="card mb"><h2><span>${esc(st.name)} <span class="hint">raw materials · each item once, shared by the lines that use it${curDev() ? ` · showing what ${esc(devById(curDev())?.name || "")} uses` : ""}</span></span>
+      <span class="tools admin-only"><button class="small ghost" data-addmat="${esc(st.id)}">+ Add material</button></span></h2>
+      ${rows ? `<div class="tw"><table><thead><tr><th>Material</th><th>Used by (per pallet)</th><th class="n">On hand</th><th class="n">In packs</th><th class="n">Used today</th><th class="n">Avg / day</th><th class="n">Days left</th><th>Runs out</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+        : `<div class="empty">No materials yet${ROLE === "admin" ? " · set each line's strap and blanks in ⚙ Settings → Lines, or + Add material" : ""}</div>`}</div>`;
+  }).join("") || `<div class="card mb"><div class="empty">No sites yet</div></div>`;
   $("matLines").querySelectorAll("[data-addmat]").forEach(b => b.onclick = () => materialDlg(null, b.dataset.addmat));
-  $("matLines").querySelectorAll("[data-lineset]").forEach(b => b.onclick = () => lineDlg(b.dataset.lineset));
-  $("matLines").querySelectorAll("[data-medit]").forEach(b => b.onclick = () => materialDlg(M.materials.find(m => m.id == b.dataset.medit)));
+  $("matLines").querySelectorAll("[data-medit]").forEach(b => b.onclick = () => materialDlg(matRows.find(m => m.id == b.dataset.medit)));
   $("matLines").querySelectorAll("[data-recv]").forEach(b => b.onclick = () => receiveDlg(matRows.find(m => m.id == b.dataset.recv)));
   $("matLines").querySelectorAll("[data-mcount]").forEach(b => b.onclick = () => countDlg(matRows.find(m => m.id == b.dataset.mcount), "material"));
   histDefaults("mat", c.tz); if (HIST.mat) await loadMatHist();
@@ -739,12 +675,12 @@ function histShown(k, on) { HIST[k] = on; $(k + "Csv").classList.toggle("hidden"
 async function loadMatHist() {
   let r; try { r = histRange("mat"); } catch (e) { $("matHist").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const hist = await api.history("material_id", ["receive", "adjust"].concat($("matUse").checked ? ["consume"] : []), curSite() || null, r.from, r.to);
-  const hl = hist.filter(t => { const m = M.materials.find(x => x.id == t.material_id); return !m?.device_id || inScope(m.site_id, m.device_id) && activeDevs().some(d => d.id === m.device_id); });
-  HROWS.mat = hl.map(t => { const m = M.materials.find(x => x.id == t.material_id), d = devById(m?.device_id);
-    return { when: new Date(t.created_at).toISOString(), site: siteName(t.site_id), line: d?.name || "", material: m?.name, type: KIND[t.kind], qty: t.qty, unit: m?.unit || "", note: t.note || "", by: t.created_by_email || (t.kind === "consume" ? "pallet counter" : "") }; });
+  const hl = hist.filter(t => { const m = M.materials.find(x => x.id == t.material_id); return m && matScope(m); });
+  HROWS.mat = hl.map(t => { const m = M.materials.find(x => x.id == t.material_id);
+    return { when: new Date(t.created_at).toISOString(), site: siteName(t.site_id), material: m?.name, type: KIND[t.kind], qty: t.qty, unit: m?.unit || "", note: t.note || "", by: t.created_by_email || (t.kind === "consume" ? "pallet counter" : "") }; });
   $("matHist").innerHTML = `<p class="muted" style="margin:0 0 8px">${fmt(hl.length)} entries · ${esc(r.label)}${hl.length >= 5000 ? " · showing the latest 5,000: pick a shorter range" : ""}</p>
-    <table><thead><tr><th>When</th><th>Line</th><th>Material</th><th>Type</th><th class="n">Qty</th><th>Note</th><th>By</th></tr></thead><tbody>${hl.map(t => { const m = M.materials.find(x => x.id == t.material_id), d = devById(m?.device_id);
-    return `<tr><td>${tFmt(+new Date(t.created_at), r.tz)}</td><td>${esc(siteName(t.site_id))} ${esc(d?.name || "")}</td><td>${esc(m?.name)}</td><td>${KIND[t.kind]}</td><td class="n${t.qty < 0 ? " neg" : ""}">${t.qty > 0 ? "+" : ""}${fmt(t.qty)} ${esc(m?.unit || "")}</td><td>${esc(t.note || "")}</td><td>${esc(t.created_by_email || (t.kind === "consume" ? "pallet counter" : ""))}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">Nothing in this date range</td></tr>`}</tbody></table>`;
+    <table><thead><tr><th>When</th><th>Site</th><th>Material</th><th>Type</th><th class="n">Qty</th><th>Note</th><th>By</th></tr></thead><tbody>${hl.map(t => { const m = M.materials.find(x => x.id == t.material_id);
+    return `<tr><td>${tFmt(+new Date(t.created_at), r.tz)}</td><td>${esc(siteName(t.site_id))}</td><td>${esc(m?.name)}</td><td>${KIND[t.kind]}</td><td class="n${t.qty < 0 ? " neg" : ""}">${t.qty > 0 ? "+" : ""}${fmt(t.qty)} ${esc(m?.unit || "")}</td><td>${esc(t.note || "")}</td><td>${esc(t.created_by_email || (t.kind === "consume" ? "pallet counter" : ""))}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">Nothing in this date range</td></tr>`}</tbody></table>`;
   histShown("mat", true);
 }
 $("matShow").onclick = () => loadMatHist().catch(e => alertDlg(friendly(e)));
@@ -768,25 +704,37 @@ function countDlg(it, type) {
     preview: v => { const d = +v.qty - it.on_hand; return v.qty === "" ? "" : d === 0 ? "No change" : `Correction: <b>${d > 0 ? "+" : ""}${fmt(d)}</b>`; },
     submit: "Save count", onSubmit: async v => { await api.rpc("inv_adjust", { p_counted: +v.qty, p_material: type === "material" ? it.id : null, p_product: type === "product" ? it.id : null, p_note: v.note || null }); } });
 }
-function materialDlg(m, devId) {
-  const isNew = !m, d = devById(devId || m?.device_id);
-  openForm({ title: isNew ? `Add material to ${siteName(d?.site_id)} ${d?.name || ""}` : `Edit ${m.name}`,
-    sub: "Each line keeps its own stock. Usage per pallet is taken off automatically every time this line counts a pallet.",
+function materialDlg(m, siteId) {
+  const isNew = !m, site = m?.site_id || siteId, lines = activeDevs().filter(d => d.site_id === site).sort((a, b) => a.line_no - b.line_no), us = m ? usageOf(m) : [];
+  const row = d => { const u = us.find(x => x.device_id === d.id);
+    return `<div class="usage-row"><label><input type="checkbox" class="u-chk" data-dev="${esc(d.id)}" ${u ? "checked" : ""}>${lineTag(d.id)}</label>
+      <input type="number" class="u-qty" data-dev="${esc(d.id)}" data-cpp="${d.cans_per_pallet ?? ""}" step="any" min="0" value="${u ? u.qty : ""}" placeholder="per pallet"></div>`; };
+  openForm({ title: isNew ? `Add material at ${siteName(site)}` : `Edit ${m.name} · ${siteName(site)}`,
+    sub: "One stock for the whole site. Tick the lines that use it: every pallet those lines count takes its usage off this stock.",
     fields: [{ name: "name", label: "Name", value: m?.name, placeholder: "PET strap 1/2in, Blank 211…" },
       { name: "category", label: "Type", type: "select", value: m?.category || "strap", options: [{ value: "strap", label: "Strap" }, { value: "blank", label: "Blanks" }, { value: "other", label: "Other" }] },
-      { name: "unit", label: "Unit", value: m?.unit || "", placeholder: "ft, blanks, pcs" },
-      { name: "qty", label: "Uses per pallet (in that unit)", type: "number", step: "any", min: 0, value: m?.qty_per_pallet ?? "", placeholder: "e.g. 120" },
+      { name: "unit", label: "Unit", value: m?.unit || "ft", placeholder: "ft, blanks, pcs" },
       { name: "pack_name", label: "Received in (optional)", value: m?.pack_name || "", placeholder: "coil, skid" },
       { name: "pack_size", label: "Units per pack (optional)", type: "number", step: "any", value: m?.pack_size ?? "", placeholder: "e.g. 10000" },
-      { name: "low_stock", label: "Low-stock alert below (optional)", type: "number", step: "any", value: m?.low_stock ?? "" },
+      { name: "low_stock", label: "Low-stock alert below (optional, in units)", type: "number", step: "any", value: m?.low_stock ?? "" },
+      { type: "html", html: `<div class="field"><label>Used by <span class="muted" id="uNote"></span></label>${lines.length ? lines.map(row).join("") : '<div class="muted">No lines at this site on the dashboard yet.</div>'}</div>` },
       ...(isNew ? [] : [{ name: "active", label: "Active (untick to hide)", type: "checkbox", value: m.active !== false }])],
-    preview: v => +v.qty > 0 ? `Every pallet on this line uses <b>${fmt(v.qty, 2)} ${esc(v.unit || "units")}</b>${v.pack_size ? ` · 1 ${esc(v.pack_name || "pack")} = ${fmt(v.pack_size)} ${esc(v.unit)}` : ""}` : "",
+    onOpen: f => {
+      const sync = () => { const blank = f.querySelector("[name=category]").value === "blank";
+        $("uNote").textContent = blank ? "· blanks per pallet = the line's cans per pallet" : "· quantity per pallet, in the unit above";
+        f.querySelectorAll(".u-qty").forEach(q => { q.disabled = blank; if (blank) q.value = q.dataset.cpp; }); };
+      f.querySelector("[name=category]").onchange = sync; sync(); },
     onSubmit: async v => {
       if (!v.name.trim() || !v.unit.trim()) throw new Error("Name and unit are required");
-      const row = { name: v.name.trim(), category: v.category, unit: v.unit.trim(), qty_per_pallet: +v.qty > 0 ? +v.qty : null, pack_name: v.pack_name.trim() || null,
+      const blank = v.category === "blank", use = [...$("dlgForm").querySelectorAll(".u-chk")].filter(x => x.checked).map(x => {
+        const q = $("dlgForm").querySelector(`.u-qty[data-dev="${x.dataset.dev}"]`), qty = blank ? +q.dataset.cpp : +q.value;
+        if (!(qty > 0)) throw new Error(`Enter the quantity per pallet for ${devById(x.dataset.dev)?.name}`); return { device_id: x.dataset.dev, qty }; });
+      const row = { name: v.name.trim(), category: v.category, unit: v.unit.trim(), pack_name: v.pack_name.trim() || null,
                     pack_size: +v.pack_size > 0 ? +v.pack_size : null, low_stock: v.low_stock !== "" ? +v.low_stock : null };
-      if (isNew) await api.insert("materials", { site_id: d.site_id, device_id: d.id, ...row });
-      else await api.update("materials", { id: m.id }, { ...row, active: !!v.active }); } });
+      let id = m?.id;
+      if (isNew) { const r = await api.insert("materials", { site_id: site, ...row, active: true }); id = r?.[0]?.id; }
+      else await api.update("materials", { id: m.id }, { ...row, active: !!v.active });
+      if (id) await api.setUsage(id, use); } });
 }
 
 // ============================== FINISHED PALLETS ==============================
@@ -838,12 +786,12 @@ async function renderSetup() {
       return `<tr class="${on ? "" : "inactive"}"><td style="white-space:nowrap">${lineTag(d.id)}</td><td><code style="white-space:nowrap">${esc(d.id)}</code></td>
         <td>${on ? '<span class="badge operator">on dashboard</span>' : '<span class="badge">not added</span>'}</td><td style="white-space:nowrap">${esc(p?.name || "–")}</td>
         <td class="n" title="cans per minute · cans per pallet">${d.cans_per_min ? `${fmt(d.cans_per_min)}/min · ${fmt(d.cans_per_pallet)}` : "–"}</td>
-        <td class="n">${d.target_pph ? fmt(d.target_pph, 2) : "–"}</td><td class="n">${on ? (d.stop_min ?? 5) + " min" : "–"}</td>
+        <td class="n">${d.target_pph ? fmt(d.target_pph, 2) : "–"}</td><td class="n">${on ? fmt(d.stop_min ?? 5, 1) + " min" : "–"}</td><td class="n">${on ? hm(+(d.off_gap_min ?? 60)) : "–"}</td><td class="n">${on ? (+d.break_allow_min ? hm(+d.break_allow_min) : "none") : "–"}</td>
         <td style="white-space:nowrap">${d.last_seen ? tFmt(+new Date(d.last_seen), tzNow()) : "never"}</td>
         <td class="act">${on ? `<button class="small ghost" data-lset="${esc(d.id)}">⚙ Settings</button>` : `<button class="small" data-lset="${esc(d.id)}">+ Add to dashboard</button>`}
           <select class="more" data-more="${esc(d.id)}" title="More actions"><option value="">More…</option>${on ? `<option value="loff">Remove from dashboard</option>` : ""}<option value="le">Rename</option><option value="lk">New secret</option>${on ? "" : `<option value="ld">Delete</option>`}</select>
           <span class="hidden"><button data-loff="${esc(d.id)}"></button><button data-le="${esc(d.id)}"></button><button data-lk="${esc(d.id)}"></button><button data-ld="${esc(d.id)}"></button></span></td></tr>`; }).join("")
-      || `<tr><td colspan="9" class="empty">No lines registered yet. Register each line's counter below.</td></tr>`;
+      || `<tr><td colspan="11" class="empty">No lines registered yet. Register each line's counter below.</td></tr>`;
     q("[data-lset]", b => b.onclick = () => lineDlg(b.dataset.lset));
     q("[data-more]", m => m.onchange = () => { const v = m.value; m.value = ""; if (v) m.closest("td").querySelector(`[data-${v}]`)?.click(); });
     q("[data-loff]", b => b.onclick = () => openForm({ title: `Remove ${siteName(devById(b.dataset.loff)?.site_id)} ${devById(b.dataset.loff)?.name} from the dashboard?`,
@@ -854,23 +802,6 @@ async function renderSetup() {
     q("[data-lk]", b => b.onclick = () => openForm({ title: `New secret for ${b.dataset.lk}?`, sub: "The counter stops sending until it is updated with the new secret.", submit: "Create new secret", danger: true,
       onSubmit: async () => { const s = await api.rpc("admin_reset_secret", { p_device: b.dataset.lk }); setTimeout(() => secretDlg(b.dataset.lk, s), 60); } }));
     q("[data-ld]", b => b.onclick = () => openForm({ title: `Delete line ${b.dataset.ld}?`, sub: "Only possible if it never sent a pallet.", submit: "Delete", danger: true, onSubmit: () => api.remove("devices", { id: b.dataset.ld }) }));
-  }
-  if (SETUP === "shifts") {
-    $("setShifts").innerHTML = M.shifts.filter(s => !site || s.site_id === site).map(s => `<tr class="${s.active === false ? "inactive" : ""}"><td>${esc(siteName(s.site_id))}</td><td>${esc(s.name)}</td><td>${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}</td>
-      <td>${(s.breaks || []).length ? s.breaks.map(b => `<span class="badge break">${esc(b.name || "Break")}</span> ${esc(b.start)}–${esc(b.end)}`).join("<br>") : '<span class="muted">none</span>'}</td>
-      <td>${(s.days || []).map(d => DOW[d]).join(" ")}</td><td><input type="checkbox" data-sa="${s.id}" ${s.active !== false ? "checked" : ""}></td>
-      <td class="act"><button class="small ghost" data-se="${s.id}">Edit</button><button class="small ghost" data-sd="${s.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No shifts yet: every hour counts as production time (24/7). Add your shifts and their breaks.</td></tr>`;
-    q("[data-sa]", c => c.onchange = () => run(() => api.update("shifts", { id: +c.dataset.sa }, { active: c.checked })));
-    q("[data-se]", b => b.onclick = () => shiftDlg(M.shifts.find(s => s.id == b.dataset.se)));
-    q("[data-sd]", b => b.onclick = () => openForm({ title: "Delete shift?", submit: "Delete", danger: true, onSubmit: () => api.remove("shifts", { id: +b.dataset.sd }) }));
-  }
-  if (SETUP === "reasons") {
-    $("setReasons").innerHTML = M.reasons.map(r => `<tr class="${r.active === false ? "inactive" : ""}"><td>${esc(r.name)}</td><td>${r.category === "planned" ? "Planned" : "Unplanned"}</td>
-      <td><input type="checkbox" data-ra="${r.id}" ${r.active !== false ? "checked" : ""}></td><td class="act"><button class="small ghost" data-re="${r.id}">Edit</button></td></tr>`).join("");
-    q("[data-ra]", c => c.onchange = () => run(() => api.update("downtime_reasons", { id: +c.dataset.ra }, { active: c.checked })));
-    q("[data-re]", b => b.onclick = () => { const r = M.reasons.find(x => x.id == b.dataset.re); openForm({ title: "Edit reason",
-      fields: [{ name: "name", label: "Name", value: r.name }, { name: "cat", label: "Type", type: "select", value: r.category, options: [{ value: "unplanned", label: "Unplanned (counts against OEE)" }, { value: "planned", label: "Planned (break, cleaning: not counted)" }] }],
-      onSubmit: v => api.update("downtime_reasons", { id: r.id }, { name: v.name.trim(), category: v.cat }) }); });
   }
   if (SETUP === "products") {
     $("setProducts").innerHTML = M.products.filter(p => !site || p.site_id === site).map(p => `<tr class="${p.active === false ? "inactive" : ""}"><td>${esc(siteName(p.site_id))} ${esc(devById(p.device_id)?.name || "")}</td><td>${esc(p.name)}</td>
@@ -895,35 +826,6 @@ async function renderSetup() {
     q("[data-u]", s => s.onchange = () => run(() => api.rpc("admin_set_role", { p_user: s.dataset.u, p_role: s.value })));
   }
 }
-function shiftDlg(s) {
-  const isNew = !s, toMin = t => { const [h, m] = (t || "0:0").split(":").map(Number); return h * 60 + m; };
-  const brkRow = (b = {}) => `<div class="brk"><input class="bn" placeholder="Lunch, Coffee…" value="${esc(b.name || "")}"><input type="time" class="bs" value="${esc(b.start || "")}"><input type="time" class="be" value="${esc(b.end || "")}"><button type="button" class="small ghost bx" title="Remove">✕</button></div>`;
-  openForm({ title: isNew ? "Add shift" : `Edit ${s.name}`, sub: "A shift can run past midnight (e.g. 22:00–06:00). Days = the day the shift starts. Breaks are planned downtime: they are not counted against OEE and no pallets are expected during them.",
-    fields: [isNew ? { name: "site", label: "Site", type: "select", value: curSite() || activeSites()[0]?.id, options: activeSites().map(x => ({ value: x.id, label: x.name })) } : null,
-      { name: "name", label: "Name", value: s?.name || "", placeholder: "Day, Evening, Night…" },
-      { name: "start", label: "Starts", type: "time", value: (s?.start_time || "06:00").slice(0, 5) }, { name: "end", label: "Ends", type: "time", value: (s?.end_time || "14:00").slice(0, 5) },
-      { type: "html", html: `<div class="field"><label>Days</label><div class="days">${DOW.map((d, i) => `<label><input type="checkbox" name="d${i}" ${(s?.days || [1, 2, 3, 4, 5]).includes(i) ? "checked" : ""}>${d}</label>`).join("")}</div></div>` },
-      { type: "html", html: `<div class="field"><label>Breaks <span class="badge planned">planned</span></label>
-          <div class="brk muted" style="font-size:12px;margin-bottom:2px"><span>Name</span><span>From</span><span>To</span><span></span></div>
-          <div id="brkRows">${(s?.breaks || []).map(brkRow).join("")}</div><button type="button" class="small ghost" id="brkAdd">+ Add break</button></div>` }].filter(Boolean),
-    onOpen: () => {
-      const wire = () => $("brkRows").querySelectorAll(".bx").forEach(b => b.onclick = () => b.closest(".brk").remove());
-      $("brkAdd").onclick = () => { $("brkRows").insertAdjacentHTML("beforeend", brkRow({ name: $("brkRows").children.length ? "Break" : "Lunch" })); wire(); $("brkRows").lastElementChild.querySelector(".bs").focus(); };
-      wire(); },
-    onSubmit: async v => { const days = DOW.map((_, i) => v["d" + i] ? i : null).filter(x => x != null);
-      if (!v.name.trim()) throw new Error("Enter a name"); if (!days.length) throw new Error("Pick at least one day");
-      const s0 = toMin(v.start), len = ((toMin(v.end) - s0 + 1440) % 1440) || 1440, rel = t => (toMin(t) - s0 + 1440) % 1440;
-      const breaks = [...$("brkRows").querySelectorAll(".brk")].map(r => ({ name: r.querySelector(".bn").value.trim() || "Break", start: r.querySelector(".bs").value, end: r.querySelector(".be").value }))
-        .filter(b => b.start || b.end);
-      for (const b of breaks) {
-        if (!b.start || !b.end) throw new Error(`Enter both times for "${b.name}"`);
-        const a = rel(b.start), e = rel(b.end) || 1440;
-        if (a >= len || e > len || e <= a) throw new Error(`"${b.name}" (${b.start}–${b.end}) must be inside the shift (${v.start}–${v.end})`); }
-      breaks.sort((x, y) => rel(x.start) - rel(y.start));
-      for (let i = 1; i < breaks.length; i++) if (rel(breaks[i].start) < (rel(breaks[i - 1].end) || 1440)) throw new Error(`"${breaks[i - 1].name}" and "${breaks[i].name}" overlap`);
-      const row = { name: v.name.trim(), start_time: v.start, end_time: v.end, days, breaks };
-      if (isNew) await api.insert("shifts", { site_id: v.site, ...row }); else await api.update("shifts", { id: s.id }, row); } });
-}
 function secretDlg(id, secret, next) {
   const code = `const char* DEVICE_ID     = "${id}";\nconst char* DEVICE_SECRET = "${secret}";`;
   openForm({ title: "Line registered", sub: "<b>The secret is shown only once.</b> Copy these two lines into this line's counter program.",
@@ -942,13 +844,17 @@ function registerDlg() {
       setTimeout(() => secretDlg(r.device_id, r.secret, () => lineDlg(r.device_id)), 60); } });
 }
 // ---------- Add line / line settings: one form for speed, product, strap, blanks and finished stock ----------
+// the site material a line uses for a type, with its usage per pallet
+function linkOf(devId, cat) { const b = M.bom.find(x => x.device_id === devId && M.materials.find(m => m.id == x.material_id)?.category === cat);
+  const m = b && M.materials.find(x => x.id == b.material_id); return m ? { ...m, qty_per_pallet: b.qty_per_pallet } : null; }
+const siteMat = (site, cat, name) => M.materials.find(m => m.site_id === site && !m.device_id && m.category === cat && m.name.trim().toLowerCase() === String(name || "").trim().toLowerCase());
 function lineDlg(devId, pickId) {
   const pick = !devId, cands = M.devices.filter(d => d.active === false).sort((a, b) => siteName(a.site_id).localeCompare(siteName(b.site_id)) || a.line_no - b.line_no);
   if (pick && !cands.length) return openForm({ title: "Add a line", sub: "Every registered line is already on the dashboard. Register the new line's counter first.",
     submit: "Register a new line…", onSubmit: async () => setTimeout(registerDlg, 60), noReload: true });
   const d0 = devId ? devById(devId) : null, editing = !!d0 && d0.active !== false;
   const get = id => { const d = devById(id); return { d, p: d && (M.products.find(x => x.device_id === d.id) || prodById(d.product_id)),
-    s: d && M.materials.find(m => m.device_id === d.id && m.category === "strap"), b: d && M.materials.find(m => m.device_id === d.id && m.category === "blank") }; };
+    s: d && linkOf(d.id, "strap"), b: d && linkOf(d.id, "blank") }; };
   const { d, p, s, b } = get(devId || (cands.some(x => x.id === pickId) ? pickId : cands[0].id));
   const keep = cur => editing ? `now ${cur} · leave blank to keep` : "";
   const H = t => ({ type: "html", html: `<div style="margin:14px 0 8px;font-weight:600;border-top:1px solid var(--line);padding-top:12px">${t}</div>` });
@@ -962,31 +868,45 @@ function lineDlg(devId, pickId) {
       { name: "product", label: "Product (what this line makes)", value: p?.name || "", placeholder: "e.g. 12oz 211" },
       { name: "cpm", label: "Max speed: cans per minute", type: "number", min: 1, step: "any", value: d.cans_per_min ?? "", placeholder: "e.g. 300" },
       { name: "cpp", label: "Cans per pallet", type: "number", min: 1, step: 1, value: d.cans_per_pallet ?? "", placeholder: "e.g. 8169" },
-      { name: "stop", label: "Stop after (min) with no pallet · blank = auto", type: "number", min: 1, step: 1, value: editing ? d.stop_min ?? "" : "" },
+      { name: "off", label: "Line is off after no pallet for", type: "select", value: String(d.off_gap_min ?? 60), options: [30, 45, 60, 90, 120, 180].map(m => ({ value: String(m), label: m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours` })) },
+      { name: "allow", label: "Break allowance (per 8 h running)", type: "select", value: String(d.break_allow_min ?? 0), options: [[0, "None"], [30, "30 minutes"], [45, "45 minutes"], [60, "1 hour"]].map(([v, l]) => ({ value: String(v), label: l })) },
       { name: "value", label: "Value per pallet, $ (optional)", type: "number", min: 0, step: "any", value: p?.value_per_pallet ?? "" },
       H("Strap"),
-      { name: "s_name", label: "Strap", value: s?.name || "PET strap 1/2in" },
+      { type: "html", html: `<datalist id="dlStrap">${M.materials.filter(m => m.site_id === d.site_id && m.category === "strap" && m.active !== false).map(m => `<option value="${esc(m.name)}">`).join("")}</datalist><datalist id="dlBlank">${M.materials.filter(m => m.site_id === d.site_id && m.category === "blank" && m.active !== false).map(m => `<option value="${esc(m.name)}">`).join("")}</datalist>` },
+      { name: "s_name", label: `Strap (pick one ${siteName(d.site_id)} already has, or type a new one)`, value: s?.name || siteMat(d.site_id, "strap", "PET strap 1/2in")?.name || "PET strap 1/2in", list: "dlStrap" },
       { name: "s_ft", label: "Feet of strap per pallet", type: "number", min: 0, step: "any", value: s?.qty_per_pallet ?? "", placeholder: "e.g. 120" },
       { name: "s_coil", label: "Feet per coil", type: "number", min: 1, step: "any", value: s?.pack_size ?? 10000 },
       { name: "s_on", label: "Coils on hand", type: "number", min: 0, step: "any", value: "", placeholder: s && s.pack_size ? keep(fmt(s.on_hand / s.pack_size, 1) + " coils") : "e.g. 20" },
       { name: "s_low", label: "Warn when coils fall below", type: "number", min: 0, step: "any", value: s?.low_stock != null && s.pack_size ? +(s.low_stock / s.pack_size).toFixed(2) : 3 },
       H("Blanks"),
-      { name: "b_name", label: "Blank", value: b?.name || "Blank 211" },
+      { type: "html", html: `<div class="muted" id="sHint" style="margin:-6px 0 8px"></div>` },
+      { name: "b_name", label: `Blank (pick one ${siteName(d.site_id)} already has, or type a new one)`, value: b?.name || "Blank 211", list: "dlBlank" },
       { name: "b_skid", label: "Blanks per skid", type: "number", min: 1, step: 1, value: b?.pack_size ?? "", placeholder: "e.g. 50000" },
       { name: "b_on", label: "Skids on hand", type: "number", min: 0, step: "any", value: "", placeholder: b && b.pack_size ? keep(fmt(b.on_hand / b.pack_size, 1) + " skids") : "e.g. 10" },
       { name: "b_low", label: "Warn when skids fall below", type: "number", min: 0, step: "any", value: b?.low_stock != null && b.pack_size ? +(b.low_stock / b.pack_size).toFixed(2) : 1 },
+      { type: "html", html: `<div class="muted" id="bHint" style="margin:-6px 0 8px"></div>` },
       H("Finished goods"),
       { name: "f_on", label: "Finished pallets on hand right now", type: "number", min: 0, step: 1, value: "", placeholder: p ? keep(fmt(p.on_hand) + " pallets") : "e.g. 35" },
     ].filter(Boolean),
     preview: v => {
       const cpm = +v.cpm, cpp = +v.cpp; if (!(cpm > 0 && cpp > 0)) return "Enter cans per minute and cans per pallet to see the target.";
-      const pph = cpm * 60 / cpp, gap = 60 / pph, stop = +v.stop > 0 ? +v.stop : Math.ceil(gap * 1.5);
+      const pph = cpm * 60 / cpp, gap = 60 / pph, stop = Math.round(gap * 1.5 * 10) / 10;
       const sDays = +v.s_ft > 0 && v.s_on !== "" ? (+v.s_on * +v.s_coil) / (+v.s_ft * pph * 16) : null;
-      return `Target <b>${fmt(pph, 2)} pallets/hour</b> (a pallet every ${fmt(gap, 1)} min) · uses <b>${fmt(cpp)} blanks</b> per pallet · stop counted after <b>${stop} min</b> with no pallet`
+      return `Expected <b>${fmt(pph, 2)} pallets/hour</b> (a pallet every ${fmt(gap, 1)} min) · uses <b>${fmt(cpp)} blanks</b> per pallet · a gap over <b>${fmt(stop, 1)} min</b> is a stop · no pallet for <b>${hm(+v.off)}</b> = line off, not counted`
+        + (+v.allow ? ` · up to <b>${+v.allow} min</b> of stops forgiven per 8 h` : "")
         + (sDays ? ` · strap lasts ≈ ${fmt(sDays, 1)} days at full speed (16 h/day)` : "");
     },
     submit: editing ? "Save settings" : "Add line to dashboard", wide: true,
     onOpen: f => {
+      // shared stock: when the name matches an item the site already has, show it and keep its count
+      const hint = (cat, nameF, onF, packF, lowF, hintId, unitPack) => { const m = siteMat(d.site_id, cat, f.querySelector(`[name=${nameF}]`).value);
+        const others = m ? usageOf(m).filter(u => u.device_id !== d.id).map(u => devById(u.device_id)?.name).filter(Boolean) : [];
+        $(hintId).innerHTML = m ? `Existing ${siteName(d.site_id)} stock: <b>${fmt(m.on_hand)} ${esc(m.unit)}</b>${m.pack_size ? ` (${fmt(m.on_hand / m.pack_size, 1)} ${esc(m.pack_name || unitPack)}s)` : ""}${others.length ? ` · also used by ${esc(others.join(", "))}` : ""} · leave "on hand" blank to keep it`
+          : `New item: it will be added to ${siteName(d.site_id)} stock`;
+        const on = f.querySelector(`[name=${onF}]`); on.placeholder = m ? "leave blank to keep" : "e.g. 10";
+        if (m && m.pack_size) f.querySelector(`[name=${packF}]`).value = m.pack_size; };
+      const hs = () => hint("strap", "s_name", "s_on", "s_coil", "s_low", "sHint", "coil"), hb = () => hint("blank", "b_name", "b_on", "b_skid", "b_low", "bHint", "skid");
+      f.querySelector("[name=s_name]").addEventListener("input", hs); f.querySelector("[name=b_name]").addEventListener("input", hb); hs(); hb();
       $("regNew")?.addEventListener("click", () => { $("dlg").close(); setTimeout(registerDlg, 60); });
       const sel = f.querySelector("[name=dev]");
       if (sel) sel.onchange = () => { $("dlg").close(); setTimeout(() => lineDlg(null, sel.value), 30); };
@@ -996,9 +916,12 @@ function lineDlg(devId, pickId) {
       if (!v.product.trim()) throw new Error("Enter the product this line makes");
       if (!(cpm > 0) || !(cpp > 0)) throw new Error("Enter cans per minute and cans per pallet");
       if (v.s_on !== "" && !(+v.s_coil > 0)) throw new Error("Enter feet per coil");
+      if (v.s_name.trim() && !(+v.s_ft > 0)) throw new Error("Enter feet of strap per pallet for this line");
       if (v.b_on !== "" && !(+v.b_skid > 0)) throw new Error("Enter blanks per skid");
-      const gap = 60 / (cpm * 60 / cpp), stop = +v.stop > 0 ? +v.stop : Math.ceil(gap * 1.5);
-      await api.rpc("admin_setup_line", { p_device: id, p_product: v.product.trim(), p_cans_per_min: cpm, p_cans_per_pallet: cpp, p_stop_min: stop,
+      const stop = Math.round(1.5 * cpp / cpm * 10) / 10;
+      if (+v.off <= stop) throw new Error(`"Line is off after" must be longer than a stop (${fmt(stop, 1)} min) at this speed`);
+      await api.rpc("admin_setup_line", { p_device: id, p_product: v.product.trim(), p_cans_per_min: cpm, p_cans_per_pallet: cpp, p_stop_min: null,
+        p_off_gap_min: +v.off, p_break_allow_min: +v.allow,
         p_value_per_pallet: v.value === "" ? null : +v.value,
         p_strap: { name: v.s_name.trim(), ft_per_pallet: v.s_ft === "" ? "" : +v.s_ft, coil_ft: +v.s_coil || "", on_hand_ft: v.s_on === "" ? "" : +v.s_on * +v.s_coil, low_ft: v.s_low === "" ? "" : +v.s_low * (+v.s_coil || 0) },
         p_blank: { name: v.b_name.trim(), per_skid: +v.b_skid || "", on_hand: v.b_on === "" ? "" : +v.b_on * +v.b_skid, low: v.b_low === "" ? "" : +v.b_low * (+v.b_skid || 0) },
@@ -1011,8 +934,6 @@ $("emptyAdd").onclick = () => lineDlg(null);
 $("addLine").onclick = () => run(async () => { const s = $("newLineSite").value, no = +$("newLineNo").value; if (!s) throw new Error("Add a site first"); if (!(no > 0)) throw new Error("Enter the line number");
   const r = await api.rpc("admin_add_line", { p_site: s, p_name: $("newLineName").value.trim(), p_line_no: no }); $("newLineName").value = ""; $("newLineNo").value = "";
   setTimeout(() => secretDlg(r.device_id, r.secret, () => lineDlg(r.device_id)), 60); });
-$("addShift").onclick = () => shiftDlg(null);
-$("addReason").onclick = () => run(async () => { const n = $("newReason").value.trim(); if (!n) throw new Error("Enter a reason"); await api.insert("downtime_reasons", { name: n, category: $("newReasonCat").value }); $("newReason").value = ""; });
 $("addSite").onclick = () => run(async () => { const n = $("newSiteName").value.trim(); if (!n) throw new Error("Enter a site name"); await api.rpc("admin_add_site", { p_name: n, p_tz: $("newSiteTz").value.trim() || DEFAULT_TZ }); $("newSiteName").value = ""; });
 $("addProd").onclick = () => run(async () => { const n = $("newProdName").value.trim(), s = $("newProdSite").value; if (!s || !n) throw new Error("Choose a site and enter a name"); await api.insert("products", { site_id: s, name: n }); $("newProdName").value = ""; });
 
@@ -1047,8 +968,12 @@ $("saveView").onclick = () => {
 };
 
 // ============================== TV MODE ==============================
-function enterTv() { document.body.classList.add("tv"); applyTheme(); $("tvLogo").classList.toggle("hidden", !SET.brand.logo); $("tvExit").classList.remove("hidden"); $("tvClock").classList.remove("hidden"); showTab("overview"); document.documentElement.requestFullscreen?.().catch(() => {}); }
-function exitTv() { document.body.classList.remove("tv"); applyTheme(); $("tvLogo").classList.add("hidden"); $("tvExit").classList.add("hidden"); $("tvClock").classList.add("hidden"); if (document.fullscreenElement) document.exitFullscreen?.(); refresh(); }
+function tvTabsSync() { document.querySelectorAll("#tvTabs button").forEach(b => b.classList.toggle("on", b.dataset.tv === TAB)); }
+$("tvTabs").onclick = e => { const b = e.target.closest("button[data-tv]"); if (b) { showTab(b.dataset.tv); tvTabsSync(); } };
+function enterTv() { document.body.classList.add("tv"); applyTheme(); $("tvTabs").classList.remove("hidden"); $("tvLogo").classList.toggle("hidden", !SET.brand.logo); $("tvExit").classList.remove("hidden"); $("tvClock").classList.remove("hidden");
+  const want = { production: "pallets", overview: "overview", materials: "materials", raw: "materials", finished: "finished", pallets: "pallets" }[new URLSearchParams(location.search).get("tab") || ""];
+  showTab(want || (["overview", "pallets", "materials", "finished"].includes(TAB) ? TAB : "overview")); tvTabsSync(); document.documentElement.requestFullscreen?.().catch(() => {}); }
+function exitTv() { document.body.classList.remove("tv"); applyTheme(); $("tvTabs").classList.add("hidden"); $("tvLogo").classList.add("hidden"); $("tvExit").classList.add("hidden"); $("tvClock").classList.add("hidden"); if (document.fullscreenElement) document.exitFullscreen?.(); refresh(); }
 $("tvBtn").onclick = enterTv; $("tvExit").onclick = exitTv;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("tv")) exitTv(); });
 setInterval(() => { if (document.body.classList.contains("tv")) $("tvClock").textContent = `${curSite() ? siteName(curSite()) : "All sites"} · ${tFmt(Date.now(), tzNow())}`; }, 1000);
@@ -1074,9 +999,9 @@ $("periodSeg").onclick = e => { const b = e.target.closest("button"); if (!b) re
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => showTab(b.dataset.go));
 function showTab(t) {
   if (t === "setup" && ROLE !== "admin") t = "overview";
-  if (!["overview", "pallets", "downtime", "materials", "finished", "setup"].includes(t)) t = "overview";
+  if (!["overview", "pallets", "materials", "finished", "setup"].includes(t)) t = "overview";
   TAB = t; document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); $("gearBtn").classList.toggle("on", t === "setup");
-  ["overview", "pallets", "downtime", "materials", "finished", "setup"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
+  ["overview", "pallets", "materials", "finished", "setup"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
   $("periodSeg").classList.toggle("hidden", ["materials", "finished", "setup"].includes(t)); $("lineGrp").classList.toggle("hidden", t === "setup");
   syncUrl(); window.scrollTo(0, 0); refresh();
 }
@@ -1092,17 +1017,17 @@ async function refresh() {
     $("emptyAsk").classList.toggle("hidden", ROLE === "admin");
     if (none) { $("foot").textContent = DEMO ? "SAMPLE DATA" : ""; return; }
     if (document.body.classList.contains("tv")) await loadSettings();
-    if (TAB === "overview") await renderOverview(); else if (TAB === "pallets") await renderPallets(); else if (TAB === "downtime") await renderDowntime();
+    if (TAB === "overview") await renderOverview(); else if (TAB === "pallets") await renderPallets();
     else if (TAB === "materials") await renderMaterials(); else if (TAB === "finished") await renderFinished(); else await renderSetup();
     badges();
     $("foot").textContent = `Updated ${new Intl.DateTimeFormat("en-US", { timeZone: tzNow(), timeStyle: "medium" }).format(new Date())} · refreshes every ${REFRESH_SEC} s · times in ${tzLabel(tzNow())}${DEMO ? " · SAMPLE DATA" : ""}`;
   } catch (e) { console.error(e); $("foot").textContent = "Could not load data: " + (e.message || e); }
   finally { busy = false; if (again) { again = false; refresh(); } }
 }
-async function badges() {   // red counters on the tabs: stops needing a reason, materials running low
-  try { const [stops, mats] = await Promise.all([need("stops"), need("materials")]);
-    const u = stops.filter(s => !s.reason).length, l = mats.filter(m => m.active !== false && inScope(m.site_id, m.device_id) && isWarn(m)).length;
-    $("untagCnt").textContent = u; $("untagCnt").classList.toggle("hidden", !u); $("lowCnt").textContent = l; $("lowCnt").classList.toggle("hidden", !l); } catch {}
+async function badges() {   // red counter on Raw Materials: materials running low
+  try { const mats = await need("materials");
+    const l = mats.filter(m => matScope(m) && isWarn(m)).length;
+    $("lowCnt").textContent = l; $("lowCnt").classList.toggle("hidden", !l); } catch {}
 }
 async function reloadMeta() { M = await api.meta(); fillFilters(); }
 function downloadCsv(name, rows) {
@@ -1313,13 +1238,16 @@ const demoApi = (() => {
                 ["quebec", 1, "12oz 211", 300, 8169], ["quebec", 2, "12oz 211", 300, 8169], ["quebec", 3, "355ml slim", 330, 9450], ["chatham", 5, null, 300, 8169], ["quebec", 4, null, 300, 8169]];
   const devices = spec.map(([site, n, prod, cpm, cpp], i) => { const on = !!prod, pph = cpm * 60 / cpp;
     return { id: `${site}-l${n}`, name: `Line ${n}`, site_id: site, line_no: n, product_id: on ? i + 1 : null, active: on, cans_per_min: on ? cpm : null, cans_per_pallet: on ? cpp : null,
-             target_pph: on ? +pph.toFixed(3) : null, stop_min: on ? Math.ceil(1.5 * 60 / pph) : 5, sim_pph: pph }; });
+             target_pph: on ? +pph.toFixed(3) : null, stop_min: on ? Math.round(1.5 * 60 / pph * 10) / 10 : 5, off_gap_min: 60, break_allow_min: i % 3 === 0 ? 30 : 0, sim_pph: pph }; });
   products.length = 0;
   spec.forEach(([site, n, prod], i) => { if (prod) products.push({ id: i + 1, site_id: site, device_id: `${site}-l${n}`, name: prod, active: true, value_per_pallet: [420, 420, 510, 380, 420, 420, 600][i] }); });
-  const bom = [];
+  const bom = [];   // site stock shared by lines; bom = which line uses what, per pallet
+  const addMat = (site, name, category, unit, pack_name, pack_size, low_stock) => { const m = { id: materials.length + 1, site_id: site, device_id: null, name, category, unit, pack_name, pack_size, low_stock, qty_per_pallet: null, active: true }; materials.push(m); return m; };
+  [["chatham", "PET strap 1/2in"], ["quebec", "PET strap 1/2in"]].forEach(([st, n]) => addMat(st, n, "strap", "ft", "coil", 10000, 60000));
   devices.filter(d => d.active).forEach(d => {
-    materials.push({ id: materials.length + 1, site_id: d.site_id, device_id: d.id, name: "PET strap 1/2in", category: "strap", unit: "ft", pack_name: "coil", pack_size: 10000, low_stock: 30000, qty_per_pallet: 120, active: true });
-    materials.push({ id: materials.length + 1, site_id: d.site_id, device_id: d.id, name: d.id === "chatham-l4" ? "Blank 202" : d.id === "quebec-l3" ? "Blank 209 slim" : "Blank 211", category: "blank", unit: "blanks", pack_name: "skid", pack_size: 50000, low_stock: 50000, qty_per_pallet: d.cans_per_pallet, active: true });
+    const strap = materials.find(m => m.site_id === d.site_id && m.category === "strap"), bn = d.id === "chatham-l4" ? "Blank 202" : d.id === "quebec-l3" ? "Blank 209 slim" : "Blank 211";
+    const blank = materials.find(m => m.site_id === d.site_id && m.name === bn) || addMat(d.site_id, bn, "blank", "blanks", "skid", 50000, 100000);
+    bom.push({ device_id: d.id, material_id: strap.id, qty_per_pallet: d.line_no === 3 ? 140 : 120 }, { device_id: d.id, material_id: blank.id, qty_per_pallet: d.cans_per_pallet });
   });
   const ev = {}, tags = [], rejects = [], txns = [], layouts = [], deleted = []; let delId = 1, tagId = 1, rejId = 1, txId = 1, layId = 1;
   const weights = [["Changeover", 3], ["Jam / misfeed", 5], ["Mechanical breakdown", 2], ["Waiting for blanks", 2], ["Waiting for strap", 1], ["No operator", 1], ["Quality hold", 1]];
@@ -1375,8 +1303,9 @@ const demoApi = (() => {
   // inventory from production
   const cnt = (dev, from, to) => { const e = ev[dev] || []; let n = 0; for (const t of e) if (t >= from && t < to) n++; return n; };
   const start30 = NOW - 31 * 864e5;
-  materials.forEach(m => { const used = cnt(m.device_id, start30, NOW + 1) * m.qty_per_pallet, daily = cnt(m.device_id, NOW - 7 * 864e5, NOW + 1) * m.qty_per_pallet / 7;
-    const open = used + daily * (m.id === 4 ? 0.9 : m.id === 7 ? 2.2 : m.category === "strap" ? 11 : 6 + (m.id % 3));
+  const matUse = (m, from, to) => bom.filter(b => b.material_id === m.id).reduce((a, b) => a + cnt(b.device_id, from, to) * b.qty_per_pallet, 0);
+  materials.forEach(m => { const used = matUse(m, start30, NOW + 1), daily = matUse(m, NOW - 7 * 864e5, NOW + 1) / 7;
+    const open = used + daily * (m.name === "Blank 202" ? 0.9 : m.site_id === "quebec" && m.category === "strap" ? 2.2 : m.category === "strap" ? 11 : 6 + (m.id % 3));
     txns.push({ id: txId++, site_id: m.site_id, material_id: m.id, qty: Math.round(open), kind: "receive", note: "Opening stock", created_by_email: "demo@keyasupply.com", created_at: new Date(start30 - 864e5).toISOString() });
     m.consumed = used; m.on_hand = Math.round(open) - used; });
   products.forEach(p => { let made = 0; devices.filter(d => d.product_id === p.id).forEach(d => made += cnt(d.id, start30, NOW + 1));
@@ -1387,23 +1316,28 @@ const demoApi = (() => {
   function devById2(id) { return devices.find(d => d.id === id); }
   const users = [{ user_id: "u1", email: "demo@keyasupply.com", role: "admin", last_sign_in: new Date().toISOString() },
                  { user_id: "u2", email: "shipping@client.com", role: "operator", last_sign_in: null }, { user_id: "u3", email: "plant.manager@client.com", role: "viewer", last_sign_in: null }];
-  // core calcs (mirror the SQL)
+  // core calcs (mirror the SQL): runs come from the pallets, no shifts
+  function devRuns(d, from, to) {
+    const end = Math.min(to, Date.now()); if (end <= from || !(d.target_pph > 0)) return [];
+    const gap = (d.off_gap_min ?? 60) * MIN, iv = 60 / d.target_pph * MIN, e = (ev[d.id] || []).filter(t => t >= from - gap - iv && t <= Math.min(end + gap, Date.now())), seg = [];
+    e.forEach((t, i) => { const prev = e[i - 1], nxt = e[i + 1];
+      if (prev == null || t - prev >= gap) seg.push([t - iv, t]); else seg.push([prev, t]);
+      if (nxt == null && Date.now() - t < gap) seg.push([t, Date.now()]); });
+    return minus(inter(merge(seg), [[from, end]]), delFor(d.id));
+  }
   function devStops(d, from, to) {
-    const end = Math.min(to, Date.now()); if (end <= from) return [];
-    const e = ev[d.id] || []; let prev = from; for (const t of e) { if (t < from && t > from - 2 * 864e5) prev = t; if (t >= from) break; }
-    const pts = [prev, ...e.filter(t => t >= from && t < end), end], gaps = [];
-    for (let i = 1; i < pts.length; i++) if (pts[i] - pts[i - 1] > d.stop_min * MIN) gaps.push([pts[i - 1], pts[i]]);
-    return minus(inter(merge(gaps), planned(d.site_id, from, to, true)), delFor(d.id)).filter(g => g[1] - g[0] > d.stop_min * MIN);
+    const end = Math.min(to, Date.now()); if (end <= from || !(d.target_pph > 0)) return [];
+    const gap = (d.off_gap_min ?? 60) * MIN, lim = (d.stop_min ?? 5) * MIN, e = (ev[d.id] || []).filter(t => t >= from - gap && t <= Math.min(end + gap, Date.now())), seg = [];
+    e.forEach((t, i) => { const prev = e[i - 1], nxt = e[i + 1];
+      if (prev != null && t - prev > lim && t - prev < gap) seg.push([prev, t]);
+      if (nxt == null && Date.now() - t > lim && Date.now() - t < gap) seg.push([t, Date.now()]); });
+    return minus(inter(merge(seg), [[from, end]]), delFor(d.id));
   }
   function delFor(dev) { return deleted.filter(x => x.device_id === dev).map(x => [x.start_ts, x.end_ts]); }
   function devOee(d, from, to) {
-    let P = planned(d.site_id, from, to, true);
-    const pt = tags.filter(t => t.device_id === d.id && reasons.find(r => r.id === t.reason_id)?.category === "planned").map(t => [t.start_ts, t.end_ts ?? Date.now()]);
-    P = minus(minus(P, pt), delFor(d.id));
-    const S = inter(devStops(d, from, to), P), pm = mins(P), dm = mins(S), end = Math.min(to, Date.now());
-    const pallets = cnt(d.id, from, end), rj = rejects.filter(r => r.device_id === d.id && +new Date(r.ts) >= from && +new Date(r.ts) < end).reduce((a, r) => a + r.qty, 0);
-    const ideal = d.target_pph ? Math.max(pm - dm, 0) / 60 * d.target_pph : null;
-    return { planned_min: pm, down_min: dm, pallets, rejects: rj, ideal };
+    const R = devRuns(d, from, to), run = mins(R), stop = mins(inter(devStops(d, from, to), R)), end = Math.min(to, Date.now());
+    const forgive = Math.min((d.break_allow_min || 0) * run / 480, stop), pm = run - forgive, dm = stop - forgive, pallets = cnt(d.id, from, end);
+    return { planned_min: pm, down_min: dm, pallets, rejects: 0, ideal: d.target_pph ? Math.max(pm - dm, 0) / 60 * d.target_pph : null };
   }
   const scope = (s, dv) => devices.filter(d => d.active !== false && (!s || d.site_id === s) && (!dv || d.id === dv));
   const withRatios = o => ({ ...o, availability: o.planned_min > 0 ? (o.planned_min - o.down_min) / o.planned_min : null, performance: o.ideal > 0 ? o.pallets / o.ideal : null,
@@ -1419,9 +1353,10 @@ const demoApi = (() => {
     recent: async ids => { const list = (ids || devices.map(d => d.id)).flatMap(id => (ev[id] || []).slice(-20).map((t, i, a) => ({ device_id: id, ts: new Date(t).toISOString(), seq: (ev[id].length - a.length + i + 1), ts_estimated: false })));
       return list.sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 20); },
     view: async name => name === "material_stock" ? materials.map(m => { const today0 = localToUtc(ymdOf(Date.now(), tz), "00:00", tz);
-        const q = m.qty_per_pallet || 0, ut = cnt(m.device_id, today0, Date.now() + 1) * q, u7 = cnt(m.device_id, Date.now() - 7 * 864e5, Date.now() + 1) * q;
-        const dv = devices.find(d => d.id === m.device_id);
-        return { ...m, line_name: dv?.name, line_no: dv?.line_no, site_name: sites.find(s => s.id === m.site_id).name, used_today: ut, avg_daily_use: u7 / 7, used_by: devices.filter(d => bom.some(b => b.device_id === d.id && b.material_id === m.id)).map(d => d.name).join(", ") }; })
+        const ut = matUse(m, today0, Date.now() + 1), u7 = matUse(m, Date.now() - 7 * 864e5, Date.now() + 1);
+        const usage = bom.filter(b => b.material_id === m.id).map(b => ({ b, d: devices.find(x => x.id === b.device_id) })).filter(x => x.d && x.d.active !== false)
+          .sort((x, y) => x.d.line_no - y.d.line_no).map(({ b, d }) => ({ device_id: d.id, line: d.name, line_no: d.line_no, qty: b.qty_per_pallet }));
+        return { ...m, line_name: null, line_no: null, site_name: sites.find(s => s.id === m.site_id).name, used_today: ut, avg_daily_use: u7 / 7, usage, used_by: usage.map(u => u.line).join(", ") }; })
       : products.map(p => { const today0 = localToUtc(ymdOf(Date.now(), tz), "00:00", tz); let mt = 0; devices.filter(d => d.product_id === p.id).forEach(d => mt += cnt(d.id, today0, Date.now() + 1));
         const sh = txns.filter(t => t.product_id === p.id && t.kind === "ship" && ms(t.created_at) >= today0).reduce((a, t) => a - t.qty, 0);
         const dv = devices.find(d => d.id === p.device_id);
@@ -1429,10 +1364,11 @@ const demoApi = (() => {
     history: (col, kinds, site, from, to) => txns.filter(t => t[col] && kinds.includes(t.kind) && (!site || t.site_id === site) && ms(t.created_at) >= from && ms(t.created_at) < to).slice().sort((a, b) => b.created_at.localeCompare(a.created_at)),
     settings: async () => Object.entries(demoSettings).map(([key, value]) => ({ key, value })),
     rejects: (from, to, ids) => rejects.filter(r => ms(r.ts) >= from && ms(r.ts) < to && (!ids || ids.includes(r.device_id))).sort((a, b) => b.ts.localeCompare(a.ts)),
+    setUsage: async (mid, rows) => { for (let i = bom.length - 1; i >= 0; i--) if (bom[i].material_id == mid) bom.splice(i, 1); rows.forEach(r => bom.push({ device_id: r.device_id, material_id: +mid, qty_per_pallet: r.qty })); },
     insert: async (t, row) => { if (t === "user_layouts") { layouts.push({ id: layId++, user_id: "u1", ...structuredClone(row) }); return; }
       const arr = { shifts, downtime_reasons: reasons, products, materials, sites }[t]; const id = Math.max(0, ...arr.map(x => +x.id || 0)) + 1;
       if (t === "materials" && arr.some(x => x.device_id === row.device_id && x.name === row.name)) throw new Error("duplicate key");
-      arr.push({ id, active: true, on_hand: 0, ...row }); },
+      const rec = { id, active: true, on_hand: 0, ...row }; arr.push(rec); return [rec]; },
     update: async (t, match, row) => { const arr = { shifts, downtime_reasons: reasons, products, materials, sites, devices }[t]; const x = arr.find(r => Object.keys(match).every(k => r[k] == match[k])); Object.assign(x, row); },
     remove: async (t, match) => { const arr = { shifts, downtime_reasons: reasons, products, materials, sites, devices, user_layouts: layouts }[t]; const i = arr.findIndex(r => Object.keys(match).every(k => r[k] == match[k]));
       if (t === "devices" && ev[arr[i].id]?.length) throw new Error("violates foreign key"); arr.splice(i, 1); },
@@ -1453,10 +1389,13 @@ const demoApi = (() => {
         oee_summary: () => scope(a.p_site, a.p_device).map(d => withRatios({ device_id: d.id, line_name: d.name, line_no: d.line_no, site_id: d.site_id, site_name: sites.find(s => s.id === d.site_id).name, target_pph: d.target_pph, ...devOee(d, from, to) })),
         oee_daily: () => { const tzz = a.p_tz || tz, today = ymdOf(Date.now(), tzz); return Array.from({ length: a.p_days }, (_, k) => { const day = addDays(today, k - a.p_days + 1), f = localToUtc(day, "00:00", tzz), t = localToUtc(addDays(day, 1), "00:00", tzz);
           const o = { day, planned_min: 0, down_min: 0, pallets: 0, rejects: 0, ideal: 0, target: 0 };
-          scope(a.p_site, a.p_device).forEach(d => { const x = devOee(d, f, t); o.planned_min += x.planned_min; o.down_min += x.down_min; o.pallets += x.pallets; o.rejects += x.rejects; o.ideal += x.ideal || 0; o.target += mins(planned(d.site_id, f, t, false)) / 60 * (d.target_pph || 0); });
+          scope(a.p_site, a.p_device).forEach(d => { const x = devOee(d, f, t); o.planned_min += x.planned_min; o.down_min += x.down_min; o.pallets += x.pallets; o.rejects += x.rejects; o.ideal += x.ideal || 0; o.target += x.planned_min / 60 * (d.target_pph || 0); });
           return o; }); },
         hourly_vs_target: () => { const tzz = a.p_tz || tz; return Array.from({ length: 24 }, (_, h) => { const f = localToUtc(a.p_day, `${String(h).padStart(2, "0")}:00`, tzz), t = f + HR;
-          return { hr: h, pallets: scope(a.p_site, a.p_device).reduce((s, d) => s + cnt(d.id, f, t), 0), target: scope(a.p_site, a.p_device).reduce((s, d) => s + mins(planned(d.site_id, f, t, false)) / 60 * (d.target_pph || 0), 0) }; }); },
+          return { hr: h, pallets: scope(a.p_site, a.p_device).reduce((s, d) => s + cnt(d.id, f, t), 0), target: scope(a.p_site, a.p_device).reduce((s, d) => s + mins(devRuns(d, f, t)) / 60 * (d.target_pph || 0), 0) }; }); },
+        line_timeline: () => scope(a.p_site, a.p_device).flatMap(d => { const R = devRuns(d, from, to), S = inter(devStops(d, from, to), R);
+          return [...minus(R, S).map(x => ({ device_id: d.id, kind: "run", start_ts: new Date(x[0]).toISOString(), end_ts: new Date(x[1]).toISOString() })),
+                  ...S.map(x => ({ device_id: d.id, kind: "stop", start_ts: new Date(x[0]).toISOString(), end_ts: new Date(x[1]).toISOString() }))]; }),
         stops_list: () => stopsList(from, to, a.p_site, a.p_device),
         breaks_list: () => sites.filter(x => !a.p_site || x.id === a.p_site).flatMap(x => breaksOf(x.id, from, Math.min(to, Date.now())).filter(b => b.a < Math.min(to, Date.now())).map(b => {
           const s0 = Math.max(b.a, from), e0 = Math.min(b.e, to, Date.now());
@@ -1471,11 +1410,11 @@ const demoApi = (() => {
             scope(s.site_id, a.p_device).forEach(dv => { const x = devOee(dv, t0, t1); out[k].planned_min += x.planned_min; out[k].down_min += x.down_min; out[k].pallets += x.pallets; out[k].rejects += x.rejects; out[k].ideal += x.ideal || 0; }); } });
           return Object.values(out); },
         line_status: () => scope().map(d => { const today0 = localToUtc(ymdOf(Date.now(), tz), "00:00", tz), e = ev[d.id], lp = e[e.length - 1];
-          const inShift = planned(d.site_id, Date.now() - 1000, Date.now() + 1000, false).length > 0, o = withRatios(devOee(d, today0, Date.now()));
-          const state = Date.now() - ms(d.last_seen) > 12 * MIN ? "offline" : !inShift ? "off_shift" : !lp || Date.now() - lp > d.stop_min * MIN ? "stopped" : "running";
+          const o = withRatios(devOee(d, today0, Date.now()));
+          const state = Date.now() - ms(d.last_seen) > 12 * MIN ? "offline" : !lp || Date.now() - lp >= (d.off_gap_min ?? 60) * MIN ? "idle" : Date.now() - lp > d.stop_min * MIN ? "stopped" : "running";
           return { device_id: d.id, line_name: d.name, line_no: d.line_no, site_id: d.site_id, site_name: sites.find(s => s.id === d.site_id).name, product_name: products.find(p => p.id === d.product_id)?.name,
-            target_pph: d.target_pph, state, since: state === "stopped" ? new Date(lp).toISOString() : null, last_pallet: lp && new Date(lp).toISOString(), last_seen: d.last_seen,
-            today: o.pallets, this_hour: cnt(d.id, localToUtc(ymdOf(Date.now(), tz), new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(new Date()) + ":00", tz), Date.now() + 1), today_target: mins(planned(d.site_id, today0, Date.now(), true)) / 60 * d.target_pph, oee: o.oee, availability: o.availability, performance: o.performance, quality: o.quality }; }),
+            target_pph: d.target_pph, state, since: lp ? new Date(lp).toISOString() : null, last_pallet: lp && new Date(lp).toISOString(), last_seen: d.last_seen,
+            today: o.pallets, this_hour: cnt(d.id, localToUtc(ymdOf(Date.now(), tz), new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(new Date()) + ":00", tz), Date.now() + 1), today_target: o.planned_min / 60 * d.target_pph, oee: o.oee, availability: o.availability, performance: o.performance, quality: o.quality }; }),
         delete_stops: () => { a.p_stops.forEach(x => { const s0 = ms(x.start), e0 = Math.min(x.end ? ms(x.end) : Date.now(), Date.now()); if (e0 <= s0) return;
             deleted.push({ id: delId++, device_id: x.device, start_ts: s0, end_ts: e0, note: a.p_note, created_by_email: "demo@keyasupply.com" }); }); return a.p_stops.length; },
         restore_stops: () => { const n = deleted.length; for (let i = deleted.length - 1; i >= 0; i--) if (!a.p_ids || a.p_ids.includes(deleted[i].id)) deleted.splice(i, 1); return n - deleted.length; },
@@ -1497,11 +1436,15 @@ const demoApi = (() => {
         admin_setup_line: () => { const d = devices.find(x => x.id === a.p_device); let p = products.find(x => x.device_id === d.id);
           if (!p) { p = { id: Math.max(0, ...products.map(x => x.id)) + 1, site_id: d.site_id, device_id: d.id, on_hand: 0, active: true }; products.push(p); }
           Object.assign(p, { name: a.p_product, value_per_pallet: a.p_value_per_pallet, active: true });
-          Object.assign(d, { product_id: p.id, cans_per_min: a.p_cans_per_min, cans_per_pallet: a.p_cans_per_pallet, target_pph: +(a.p_cans_per_min * 60 / a.p_cans_per_pallet).toFixed(3), stop_min: a.p_stop_min || 5, active: true });
+          Object.assign(d, { product_id: p.id, cans_per_min: a.p_cans_per_min, cans_per_pallet: a.p_cans_per_pallet, target_pph: +(a.p_cans_per_min * 60 / a.p_cans_per_pallet).toFixed(3),
+            stop_min: a.p_stop_min || Math.round(1.5 * a.p_cans_per_pallet / a.p_cans_per_min * 10) / 10, off_gap_min: a.p_off_gap_min ?? d.off_gap_min ?? 60, break_allow_min: a.p_break_allow_min ?? d.break_allow_min ?? 0, active: true });
           const now = new Date().toISOString();
-          const setMat = (cat, j, qty, unit, pack, size, low, onHand) => { if (!j || !j.name) return; let m = materials.find(x => x.device_id === d.id && x.category === cat);
-            if (!m) { m = { id: Math.max(0, ...materials.map(x => x.id)) + 1, site_id: d.site_id, device_id: d.id, category: cat, on_hand: 0, active: true }; materials.push(m); }
-            Object.assign(m, { name: j.name, unit, pack_name: pack, pack_size: size, qty_per_pallet: qty, low_stock: low, active: true });
+          const setMat = (cat, j, qty, unit, pack, size, low, onHand) => { if (!j || !j.name) return;
+            let m = materials.find(x => x.site_id === d.site_id && !x.device_id && x.name.trim().toLowerCase() === j.name.trim().toLowerCase());
+            if (!m) { m = { id: Math.max(0, ...materials.map(x => x.id)) + 1, site_id: d.site_id, device_id: null, name: j.name.trim(), category: cat, on_hand: 0, active: true, pack_name: pack }; materials.push(m); }
+            Object.assign(m, { category: cat, unit, pack_size: size || m.pack_size, low_stock: low ?? m.low_stock, active: true });
+            for (let i = bom.length - 1; i >= 0; i--) if (bom[i].device_id === d.id && materials.find(x => x.id === bom[i].material_id)?.category === cat && bom[i].material_id !== m.id) bom.splice(i, 1);
+            if (qty > 0) { const r = bom.find(x => x.device_id === d.id && x.material_id === m.id); if (r) r.qty_per_pallet = qty; else bom.push({ device_id: d.id, material_id: m.id, qty_per_pallet: qty }); }
             if (onHand !== "" && onHand != null) { const delta = +onHand - m.on_hand; if (delta) { m.on_hand = +onHand; txns.push({ id: txId++, site_id: d.site_id, material_id: m.id, qty: delta, kind: "adjust", note: "Line setup", created_by_email: "demo@keyasupply.com", created_at: now }); } } };
           const st = a.p_strap || {}, bl = a.p_blank || {};
           setMat("strap", st, +st.ft_per_pallet || null, "ft", "coil", +st.coil_ft || null, st.low_ft === "" ? null : +st.low_ft, st.on_hand_ft);
