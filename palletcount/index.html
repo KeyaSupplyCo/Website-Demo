@@ -28,6 +28,13 @@ nav button { background:none; color:var(--muted); border:0; border-bottom:2px so
 nav button.on { color:var(--ink); border-bottom-color:var(--accent); }
 nav button .cnt { background:var(--bad); color:#fff; border-radius:9px; font-size:11px; padding:1px 6px; margin-left:4px; }
 header .sp { flex:1; }
+header h1 { display:flex; align-items:center; gap:10px; }
+#brandLogo { max-height:36px; max-width:200px; display:block; }
+#gearBtn { font-size:17px; line-height:1; padding:4px 9px; } #gearBtn.on { background:var(--sel); border-color:var(--accent); }
+.hist { gap:8px; flex-wrap:wrap; } .hist label { display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--muted); } .hist input[type=date] { padding:3px 6px; }
+.brandgrid { display:grid; grid-template-columns:1fr 1fr; gap:28px; } @media (max-width:800px) { .brandgrid { grid-template-columns:1fr; } }
+.logoPrev { border:1px dashed var(--line); border-radius:8px; height:90px; display:flex; align-items:center; justify-content:center; margin:10px 0; background:#fafbfc; }
+.logoPrev img { max-height:70px; max-width:90%; }
 .who { color:var(--muted); font-size:13px; display:flex; align-items:center; gap:8px; }
 .badge { font-size:11px; padding:2px 7px; border-radius:10px; background:#eef0f3; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
 .badge.admin { background:#e7f0ff; color:var(--accent); } .badge.operator { background:#e8f5ec; color:var(--ok); }
@@ -112,23 +119,31 @@ body.tv main { max-width:none; padding:16px; } body.tv { background:#0b1220; col
 body.tv .card { background:#111a2e; border-color:#1d2a44; color:#e6ebf5; } body.tv .muted, body.tv .kpi .label, body.tv .kpi .sub { color:#9aa8c2; }
 body.tv .kpi .value { font-size:46px; } body.tv .lt .cnt { font-size:36px; } body.tv .prog { background:#1d2a44; }
 body.tv .alert { border-color:#1d2a44; } body.tv button.link { display:none; } body.tv .kpi .mini b { color:#fff; }
+/* TV light theme (Setup → Branding & TV, or ?theme=light) */
+body.tv.tv-light { background:var(--bg); color:var(--ink); }
+body.tv.tv-light .card { background:#fff; border-color:var(--line); color:var(--ink); }
+body.tv.tv-light .muted, body.tv.tv-light .kpi .label, body.tv.tv-light .kpi .sub { color:var(--muted); }
+body.tv.tv-light .prog { background:#e8ebef; } body.tv.tv-light .alert { border-color:var(--line); } body.tv.tv-light .kpi .mini b { color:var(--ink); }
+body.tv.tv-light #tvClock { color:var(--muted); }
+#tvLogo { position:fixed; bottom:6px; left:14px; max-height:30px; max-width:180px; opacity:.85; }
 #tvExit { position:fixed; top:8px; right:10px; z-index:9; opacity:.3; } #tvExit:hover { opacity:1; }
 #tvClock { position:fixed; bottom:8px; right:14px; color:#9aa8c2; font-size:14px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Keya Supply Co.</h1>
+  <h1 id="brand"><img id="brandLogo" class="hidden" alt=""><span id="brandName">Keya Supply Co.</span></h1>
   <nav id="tabs" class="hidden">
     <button data-tab="overview" class="on">Overview</button>
     <button data-tab="pallets">Pallet Count</button>
     <button data-tab="downtime">Downtime <span class="cnt hidden" id="untagCnt"></span></button>
-    <button data-tab="materials">Straps &amp; Blanks <span class="cnt hidden" id="lowCnt"></span></button>
-    <button data-tab="finished">Finished Pallets</button>
-    <button data-tab="setup" class="admin-only">Setup</button>
+    <button data-tab="materials">Raw Materials <span class="cnt hidden" id="lowCnt"></span></button>
+    <button data-tab="finished">Finished Goods</button>
+    <button data-tab="setup" class="hidden">Setup</button>
   </nav>
   <span class="sp"></span>
   <span class="who hidden" id="who"><span id="whoEmail"></span><span class="badge" id="whoRole"></span></span>
+  <button class="ghost small admin-only hidden" id="gearBtn" title="Setup: lines, shifts, reasons, users, logo, TV">⚙</button>
   <button class="ghost small hidden" id="signOut">Sign out</button>
 </header>
 
@@ -172,8 +187,8 @@ body.tv .alert { border-color:#1d2a44; } body.tv button.link { display:none; } b
     <div class="card mb"><h2>Lines right now <span class="hint">click a line to see it on Pallet Count</span></h2><div id="andon"></div></div>
     <div class="grid3">
       <div class="card"><h2>Biggest losses <button class="link" data-go="downtime">Downtime →</button></h2><div id="oLosses"></div></div>
-      <div class="card"><h2>Inventory alerts <button class="link" data-go="materials">Straps &amp; Blanks →</button></h2><div id="oAlerts"></div></div>
-      <div class="card"><h2>Finished pallets <button class="link" data-go="finished">Finished →</button></h2><div id="oFinished"></div></div>
+      <div class="card"><h2>Inventory alerts <button class="link" data-go="materials">Raw Materials →</button></h2><div id="oAlerts"></div></div>
+      <div class="card"><h2>Finished goods <button class="link" data-go="finished">Finished Goods →</button></h2><div id="oFinished"></div></div>
     </div>
   </section>
 
@@ -216,29 +231,36 @@ body.tv .alert { border-color:#1d2a44; } body.tv button.link { display:none; } b
       <div class="tw"><table><thead><tr><th>Line</th><th>Started</th><th>Ended</th><th class="n">Length</th><th>Reason</th><th>Note</th><th></th></tr></thead><tbody id="stopsBody"></tbody></table></div></div>
   </section>
 
-  <!-- ===================== STRAPS & BLANKS ===================== -->
+  <!-- ===================== RAW MATERIALS (strap, blanks per line) ===================== -->
   <section id="tab-materials" class="hidden">
     <div id="matLines"></div>
-    <div class="card"><h2><span>History <span class="hint">receipts and counts</span></span>
-      <span class="tools"><label class="muted"><input type="checkbox" id="matUse"> include usage by pallets</label></span></h2><div class="tw" id="matHist"></div></div>
+    <div class="card"><h2><span>History <span class="hint">receipts, counts and usage</span></span>
+      <span class="tools hist"><label>From <input type="date" id="matFrom"></label><label>To <input type="date" id="matTo"></label>
+        <label><input type="checkbox" id="matUse"> include usage by pallets</label><button class="small" id="matShow">Show history</button>
+        <button class="small ghost hidden" id="matCsv">CSV</button><button class="small ghost hidden" id="matClear">Clear</button></span></h2>
+      <div class="tw" id="matHist"><div class="empty">Pick a date range and press <b>Show history</b>.</div></div></div>
   </section>
 
-  <!-- ===================== FINISHED PALLETS ===================== -->
+  <!-- ===================== FINISHED GOODS ===================== -->
   <section id="tab-finished" class="hidden">
     <div class="kpis">
       <div class="card kpi"><div class="label">Pallets on hand</div><div class="value" id="fOnHand">–</div></div>
       <div class="card kpi"><div class="label">Made today</div><div class="value" id="fMade">–</div></div>
       <div class="card kpi"><div class="label">Shipped today</div><div class="value" id="fShipped">–</div></div>
     </div>
-    <div class="card mb"><h2>Finished pallets by line <span class="hint">counted pallets add · shipped trucks subtract</span></h2><div class="tw"><table><thead><tr><th>Line</th><th>Product</th><th class="n">On hand</th><th class="n">Made today</th><th class="n">Shipped today</th><th></th></tr></thead><tbody id="prodBody"></tbody></table></div></div>
-    <div class="card"><h2><span>Pallet history</span><span class="tools"><label class="muted"><input type="checkbox" id="prodMade"> include pallets made</label></span></h2><div class="tw" id="prodHist"></div></div>
+    <div class="card mb"><h2>Finished goods by line <span class="hint">counted pallets add · shipped trucks subtract</span></h2><div class="tw"><table><thead><tr><th>Line</th><th>Product</th><th class="n">On hand</th><th class="n">Made today</th><th class="n">Shipped today</th><th></th></tr></thead><tbody id="prodBody"></tbody></table></div></div>
+    <div class="card"><h2><span>History <span class="hint">shipments and counts</span></span>
+      <span class="tools hist"><label>From <input type="date" id="prodFrom"></label><label>To <input type="date" id="prodTo"></label>
+        <label><input type="checkbox" id="prodMade"> include pallets made</label><button class="small" id="prodShow">Show history</button>
+        <button class="small ghost hidden" id="prodCsv">CSV</button><button class="small ghost hidden" id="prodClear">Clear</button></span></h2>
+      <div class="tw" id="prodHist"><div class="empty">Pick a date range and press <b>Show history</b>.</div></div></div>
   </section>
 
   <!-- ===================== SETUP ===================== -->
   <section id="tab-setup" class="hidden">
     <div class="pills" id="setupPills">
       <button data-s="lines" class="on">Lines</button><button data-s="shifts">Shifts</button><button data-s="reasons">Downtime reasons</button>
-      <button data-s="products">Products</button><button data-s="sites">Sites</button><button data-s="users">Users</button>
+      <button data-s="products">Products</button><button data-s="sites">Sites</button><button data-s="users">Users</button><button data-s="brand">Logo &amp; TV</button>
     </div>
     <div class="card" data-sec="lines"><h2>Lines <span class="hint">every D1 mini registered in Supabase · only lines on the dashboard are shown to users</span></h2>
       <div class="tw"><table><thead><tr><th>Site</th><th>Line</th><th>Device ID</th><th>On dashboard</th><th>Making</th><th>Speed</th><th class="n">Target / hr</th><th class="n">Stop after</th><th>Last data</th><th></th></tr></thead><tbody id="setLines"></tbody></table></div>
@@ -258,10 +280,25 @@ body.tv .alert { border-color:#1d2a44; } body.tv button.link { display:none; } b
     <div class="card hidden" data-sec="users"><h2>Users <span class="hint">admin: everything · operator: tag stops, log rejects, receive, ship, count · viewer: read only</span></h2>
       <div class="tw"><table><thead><tr><th>Email</th><th>Role</th><th>Last sign-in</th></tr></thead><tbody id="setUsers"></tbody></table></div>
       <p class="muted" style="margin:10px 0 0">Add a person in Supabase → Authentication → Users → Add user (tick Auto Confirm User). They appear here as a viewer.</p></div>
+    <div class="card hidden" data-sec="brand"><h2>Logo &amp; TV <span class="hint">shown to everyone, also on the sign-in page</span></h2>
+      <div class="brandgrid">
+        <div>
+          <div class="field"><label for="brName">Company name (top left)</label><input id="brName" placeholder="Keya Supply Co." style="width:100%"></div>
+          <div class="field"><label for="brFile">Logo: PNG, JPG or SVG (resized to fit the header)</label><input type="file" id="brFile" accept="image/png,image/jpeg,image/svg+xml,image/webp"></div>
+          <div class="logoPrev"><span id="brNoLogo" class="muted">No logo: the company name is shown</span><img id="brPrev" class="hidden" alt=""></div>
+          <label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="brShowName"> show the company name next to the logo</label>
+          <p><button class="small ghost" id="brRemove" type="button">Remove logo</button></p>
+        </div>
+        <div>
+          <div class="field"><label>TV mode colours</label><div class="seg" id="tvTheme"><button type="button" data-t="dark">Dark</button><button type="button" data-t="light">Light</button></div></div>
+          <p class="muted">Every TV screen switches at its next refresh (within 30 s). One screen can use its own colours by adding <code>&amp;theme=light</code> or <code>&amp;theme=dark</code> to its address.</p>
+        </div>
+      </div>
+      <div class="addrow"><button id="brSave">Save</button><span class="muted" id="brMsg"></span></div></div>
   </section>
   <div class="foot" id="foot"></div>
 </main>
-<button id="tvExit" class="ghost small hidden">Exit TV</button><div id="tvClock" class="hidden"></div>
+<button id="tvExit" class="ghost small hidden">Exit TV</button><div id="tvClock" class="hidden"></div><img id="tvLogo" class="hidden" alt="">
 <datalist id="tzList"><option value="America/Toronto"><option value="America/New_York"><option value="America/Chicago"><option value="America/Denver"><option value="America/Los_Angeles"><option value="America/Halifax"><option value="America/Vancouver"></datalist>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
@@ -349,8 +386,10 @@ const realApi = {
   recent: async ids => { let q = sb.from("pallet_events").select("seq,ts,device_id,ts_estimated").order("ts", { ascending: false }).limit(15);
     if (ids) q = q.in("device_id", ids.length ? ids : ["-"]); return chk(await q); },
   view: async name => chk(await sb.from(name).select("*").order("site_name").order("name")),
-  history: async (col, kinds, site) => { let q = sb.from("inv_txn").select("id,site_id,material_id,product_id,qty,kind,note,created_by_email,created_at")
-    .not(col, "is", null).in("kind", kinds).order("created_at", { ascending: false }).limit(40); if (site) q = q.eq("site_id", site); return chk(await q); },
+  history: async (col, kinds, site, from, to) => { let q = sb.from("inv_txn").select("id,site_id,material_id,product_id,qty,kind,note,created_by_email,created_at")
+    .not(col, "is", null).in("kind", kinds).gte("created_at", iso(from)).lt("created_at", iso(to)).order("created_at", { ascending: false }).limit(5000);
+    if (site) q = q.eq("site_id", site); return chk(await q); },
+  settings: async () => chk(await sb.from("app_settings").select("key,value")),
   rejects: async (from, to, ids) => { let q = sb.from("rejects").select("id,device_id,ts,qty,reason,note,created_by_email")
     .gte("ts", iso(from)).lt("ts", iso(to)).order("ts", { ascending: false }).limit(100); if (ids) q = q.in("device_id", ids.length ? ids : ["-"]); return chk(await q); },
   insert: async (t, row) => chk(await sb.from(t).insert(row).select()),
@@ -398,7 +437,7 @@ function agg(rows) {
   t.OEE = At != null && t.P != null && Qt != null ? At * Math.min(t.P, 1.5) * Qt : null;
   return t;
 }
-function mkChart(id, cfg) { charts[id]?.destroy(); Chart.defaults.color = document.body.classList.contains("tv") ? "#c9d3e6" : "#6b7684"; charts[id] = new Chart($(id), cfg); }
+function mkChart(id, cfg) { charts[id]?.destroy(); Chart.defaults.color = document.body.classList.contains("tv") && !document.body.classList.contains("tv-light") ? "#c9d3e6" : "#6b7684"; charts[id] = new Chart($(id), cfg); }
 const opts = (extra = {}) => ({ maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: "#eef0f3" } }, x: { grid: { display: false } } }, ...extra });
 const dayLab = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const linesState = { running: "Running", stopped: "Stopped", offline: "Offline", off_shift: "Off shift" };
@@ -603,13 +642,32 @@ async function renderMaterials() {
   $("matLines").querySelectorAll("[data-medit]").forEach(b => b.onclick = () => materialDlg(M.materials.find(m => m.id == b.dataset.medit)));
   $("matLines").querySelectorAll("[data-recv]").forEach(b => b.onclick = () => receiveDlg(matRows.find(m => m.id == b.dataset.recv)));
   $("matLines").querySelectorAll("[data-mcount]").forEach(b => b.onclick = () => countDlg(matRows.find(m => m.id == b.dataset.mcount), "material"));
-  const hist = await api.history("material_id", ["receive", "adjust"].concat($("matUse").checked ? ["consume"] : []), c.site);
-  const ids = new Set(devs.map(d => d.id));
-  const hl = hist.filter(t => { const m = M.materials.find(x => x.id == t.material_id); return !m?.device_id || ids.has(m.device_id); });
-  $("matHist").innerHTML = `<table><thead><tr><th>When</th><th>Line</th><th>Material</th><th>Type</th><th class="n">Qty</th><th>Note</th><th>By</th></tr></thead><tbody>${hl.map(t => { const m = M.materials.find(x => x.id == t.material_id), d = devById(m?.device_id);
-    return `<tr><td>${tFmt(+new Date(t.created_at), c.tz)}</td><td>${esc(siteName(t.site_id))} ${esc(d?.name || "")}</td><td>${esc(m?.name)}</td><td>${KIND[t.kind]}</td><td class="n${t.qty < 0 ? " neg" : ""}">${t.qty > 0 ? "+" : ""}${fmt(t.qty)} ${esc(m?.unit || "")}</td><td>${esc(t.note || "")}</td><td>${esc(t.created_by_email || (t.kind === "consume" ? "pallet counter" : ""))}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">No history yet</td></tr>`}</tbody></table>`;
+  histDefaults("mat", c.tz); if (HIST.mat) await loadMatHist();
 }
-$("matUse").onchange = () => refresh();
+// ---------- history on demand: blank until a date range is picked ----------
+const HIST = { mat: false, prod: false }, HROWS = { mat: [], prod: [] };
+function histDefaults(k, tz) { const today = ymdOf(Date.now(), tz);
+  if (!$(k + "From").value) $(k + "From").value = addDays(today, -6); if (!$(k + "To").value) $(k + "To").value = today; }
+function histRange(k) { const tz = periodCtx().tz, f = $(k + "From").value, t = $(k + "To").value;
+  if (!f || !t) throw new Error("Pick both dates"); if (f > t) throw new Error("From must be before To");
+  return { tz, from: localToUtc(f, "00:00", tz), to: localToUtc(addDays(t, 1), "00:00", tz), label: f === t ? f : `${f} to ${t}` }; }
+function histShown(k, on) { HIST[k] = on; $(k + "Csv").classList.toggle("hidden", !on); $(k + "Clear").classList.toggle("hidden", !on);
+  if (!on) $(k + "Hist").innerHTML = `<div class="empty">Pick a date range and press <b>Show history</b>.</div>`; }
+async function loadMatHist() {
+  let r; try { r = histRange("mat"); } catch (e) { $("matHist").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const hist = await api.history("material_id", ["receive", "adjust"].concat($("matUse").checked ? ["consume"] : []), curSite() || null, r.from, r.to);
+  const hl = hist.filter(t => { const m = M.materials.find(x => x.id == t.material_id); return !m?.device_id || inScope(m.site_id, m.device_id) && activeDevs().some(d => d.id === m.device_id); });
+  HROWS.mat = hl.map(t => { const m = M.materials.find(x => x.id == t.material_id), d = devById(m?.device_id);
+    return { when: new Date(t.created_at).toISOString(), site: siteName(t.site_id), line: d?.name || "", material: m?.name, type: KIND[t.kind], qty: t.qty, unit: m?.unit || "", note: t.note || "", by: t.created_by_email || (t.kind === "consume" ? "pallet counter" : "") }; });
+  $("matHist").innerHTML = `<p class="muted" style="margin:0 0 8px">${fmt(hl.length)} entries · ${esc(r.label)}${hl.length >= 5000 ? " · showing the latest 5,000: pick a shorter range" : ""}</p>
+    <table><thead><tr><th>When</th><th>Line</th><th>Material</th><th>Type</th><th class="n">Qty</th><th>Note</th><th>By</th></tr></thead><tbody>${hl.map(t => { const m = M.materials.find(x => x.id == t.material_id), d = devById(m?.device_id);
+    return `<tr><td>${tFmt(+new Date(t.created_at), r.tz)}</td><td>${esc(siteName(t.site_id))} ${esc(d?.name || "")}</td><td>${esc(m?.name)}</td><td>${KIND[t.kind]}</td><td class="n${t.qty < 0 ? " neg" : ""}">${t.qty > 0 ? "+" : ""}${fmt(t.qty)} ${esc(m?.unit || "")}</td><td>${esc(t.note || "")}</td><td>${esc(t.created_by_email || (t.kind === "consume" ? "pallet counter" : ""))}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">Nothing in this date range</td></tr>`}</tbody></table>`;
+  histShown("mat", true);
+}
+$("matShow").onclick = () => loadMatHist().catch(e => alertDlg(friendly(e)));
+$("matUse").onchange = () => { if (HIST.mat) loadMatHist(); };
+$("matClear").onclick = () => histShown("mat", false);
+$("matCsv").onclick = () => downloadCsv("raw-material-history", HROWS.mat);
 function receiveDlg(m) {
   const hasPack = !!m.pack_size;
   openForm({ title: `Receive ${m.name}`, sub: `${esc(m.site_name)} ${esc(m.line_name || "")} · on hand ${fmt(m.on_hand)} ${esc(m.unit)}`,
@@ -659,11 +717,23 @@ async function renderFinished() {
     <td class="act op-only"><button class="small" data-ship="${p.id}">Ship</button><button class="small ghost" data-pcount="${p.id}">Count</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">No lines set up yet</td></tr>`;
   $("prodBody").querySelectorAll("[data-ship]").forEach(b => b.onclick = () => shipDlg(rows.find(p => p.id == b.dataset.ship)));
   $("prodBody").querySelectorAll("[data-pcount]").forEach(b => b.onclick = () => countDlg(rows.find(p => p.id == b.dataset.pcount), "product"));
-  const hist = await api.history("product_id", ["ship", "adjust"].concat($("prodMade").checked ? ["produce"] : []), c.site);
-  $("prodHist").innerHTML = `<table><thead><tr><th>When</th><th>Product</th><th>Type</th><th class="n">Pallets</th><th>Note</th><th>By</th></tr></thead><tbody>${hist.map(t =>
-    `<tr><td>${tFmt(+new Date(t.created_at), c.tz)}</td><td>${c.site ? "" : esc(siteName(t.site_id)) + " · "}${esc(prodById(t.product_id)?.name)}</td><td>${KIND[t.kind]}</td><td class="n${t.qty < 0 ? " neg" : ""}">${t.qty > 0 ? "+" : ""}${fmt(t.qty)}</td><td>${esc(t.note || "")}</td><td>${esc(t.created_by_email || (t.kind === "produce" ? "pallet counter" : ""))}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">No history yet</td></tr>`}</tbody></table>`;
+  histDefaults("prod", c.tz); if (HIST.prod) await loadProdHist();
 }
-$("prodMade").onchange = () => refresh();
+async function loadProdHist() {
+  let r; try { r = histRange("prod"); } catch (e) { $("prodHist").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const hist = (await api.history("product_id", ["ship", "adjust"].concat($("prodMade").checked ? ["produce"] : []), curSite() || null, r.from, r.to))
+    .filter(t => { const p = prodById(t.product_id); return !p?.device_id || inScope(p.site_id, p.device_id); });
+  const lineOf = t => { const p = prodById(t.product_id), d = devById(p?.device_id); return `${siteName(t.site_id)} ${d?.name || ""}`.trim(); };
+  HROWS.prod = hist.map(t => ({ when: new Date(t.created_at).toISOString(), line: lineOf(t), product: prodById(t.product_id)?.name, type: KIND[t.kind], pallets: t.qty, note: t.note || "", by: t.created_by_email || (t.kind === "produce" ? "pallet counter" : "") }));
+  $("prodHist").innerHTML = `<p class="muted" style="margin:0 0 8px">${fmt(hist.length)} entries · ${esc(r.label)}${hist.length >= 5000 ? " · showing the latest 5,000: pick a shorter range" : ""}</p>
+    <table><thead><tr><th>When</th><th>Line</th><th>Product</th><th>Type</th><th class="n">Pallets</th><th>Note</th><th>By</th></tr></thead><tbody>${hist.map(t =>
+    `<tr><td>${tFmt(+new Date(t.created_at), r.tz)}</td><td>${esc(lineOf(t))}</td><td>${esc(prodById(t.product_id)?.name)}</td><td>${KIND[t.kind]}</td><td class="n${t.qty < 0 ? " neg" : ""}">${t.qty > 0 ? "+" : ""}${fmt(t.qty)}</td><td>${esc(t.note || "")}</td><td>${esc(t.created_by_email || (t.kind === "produce" ? "pallet counter" : ""))}</td></tr>`).join("") || `<tr><td colspan="7" class="empty">Nothing in this date range</td></tr>`}</tbody></table>`;
+  histShown("prod", true);
+}
+$("prodShow").onclick = () => loadProdHist().catch(e => alertDlg(friendly(e)));
+$("prodMade").onchange = () => { if (HIST.prod) loadProdHist(); };
+$("prodClear").onclick = () => histShown("prod", false);
+$("prodCsv").onclick = () => downloadCsv("finished-goods-history", HROWS.prod);
 function shipDlg(p) {
   openForm({ title: `Ship ${p.name}`, sub: `${esc(p.site_name)} ${esc(p.line_name || "")} · ${fmt(p.on_hand)} pallets on hand`,
     fields: [{ name: "qty", label: "Pallets shipped", type: "number", step: 1, min: 1 }, { name: "note", label: "Note (truck, BOL #, customer)" }],
@@ -674,7 +744,7 @@ function shipDlg(p) {
 // ============================== SETUP ==============================
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const run = async fn => { try { await fn(); await reloadMeta(); refresh(); } catch (e) { console.error(e); alertDlg(friendly(e)); } };
-$("setupPills").onclick = e => { const b = e.target.closest("button"); if (!b) return; SETUP = b.dataset.s;
+$("setupPills").onclick = e => { const b = e.target.closest("button"); if (!b) return; SETUP = b.dataset.s; if (SETUP === "brand") fillBrandForm();
   document.querySelectorAll("#setupPills button").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll("#tab-setup [data-sec]").forEach(x => x.classList.toggle("hidden", x.dataset.sec !== SETUP)); refresh(); };
 async function renderSetup() {
@@ -802,7 +872,7 @@ function lineDlg(devId, pickId) {
       { name: "b_skid", label: "Blanks per skid", type: "number", min: 1, step: 1, value: b?.pack_size ?? "", placeholder: "e.g. 50000" },
       { name: "b_on", label: "Skids on hand", type: "number", min: 0, step: "any", value: "", placeholder: b && b.pack_size ? keep(fmt(b.on_hand / b.pack_size, 1) + " skids") : "e.g. 10" },
       { name: "b_low", label: "Warn when skids fall below", type: "number", min: 0, step: "any", value: b?.low_stock != null && b.pack_size ? +(b.low_stock / b.pack_size).toFixed(2) : 1 },
-      H("Finished pallets"),
+      H("Finished goods"),
       { name: "f_on", label: "Finished pallets on hand right now", type: "number", min: 0, step: 1, value: "", placeholder: p ? keep(fmt(p.on_hand) + " pallets") : "e.g. 35" },
     ].filter(Boolean),
     preview: v => {
@@ -875,8 +945,8 @@ $("saveView").onclick = () => {
 };
 
 // ============================== TV MODE ==============================
-function enterTv() { document.body.classList.add("tv"); $("tvExit").classList.remove("hidden"); $("tvClock").classList.remove("hidden"); showTab("overview"); document.documentElement.requestFullscreen?.().catch(() => {}); }
-function exitTv() { document.body.classList.remove("tv"); $("tvExit").classList.add("hidden"); $("tvClock").classList.add("hidden"); if (document.fullscreenElement) document.exitFullscreen?.(); refresh(); }
+function enterTv() { applyTheme(); document.body.classList.add("tv"); $("tvLogo").classList.toggle("hidden", !SET.brand.logo); $("tvExit").classList.remove("hidden"); $("tvClock").classList.remove("hidden"); showTab("overview"); document.documentElement.requestFullscreen?.().catch(() => {}); }
+function exitTv() { document.body.classList.remove("tv"); $("tvLogo").classList.add("hidden"); $("tvExit").classList.add("hidden"); $("tvClock").classList.add("hidden"); if (document.fullscreenElement) document.exitFullscreen?.(); refresh(); }
 $("tvBtn").onclick = enterTv; $("tvExit").onclick = exitTv;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("tv")) exitTv(); });
 setInterval(() => { if (document.body.classList.contains("tv")) $("tvClock").textContent = `${curSite() ? siteName(curSite()) : "All sites"} · ${tFmt(Date.now(), tzNow())}`; }, 1000);
@@ -903,12 +973,13 @@ document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => showTab(b.
 function showTab(t) {
   if (t === "setup" && ROLE !== "admin") t = "overview";
   if (!["overview", "pallets", "downtime", "materials", "finished", "setup"].includes(t)) t = "overview";
-  TAB = t; document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  TAB = t; document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); $("gearBtn").classList.toggle("on", t === "setup");
   ["overview", "pallets", "downtime", "materials", "finished", "setup"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
   $("periodSeg").classList.toggle("hidden", ["materials", "finished", "setup"].includes(t)); $("lineGrp").classList.toggle("hidden", t === "setup");
   syncUrl(); window.scrollTo(0, 0); refresh();
 }
 $("tabs").onclick = e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); };
+$("gearBtn").onclick = () => showTab(TAB === "setup" ? "overview" : "setup");
 
 async function refresh() {
   if (busy) { again = true; return; } busy = true; cache = {};
@@ -917,6 +988,7 @@ async function refresh() {
     $("emptyState").classList.toggle("hidden", !none); $("tab-" + TAB).classList.toggle("hidden", none);
     $("emptyAsk").classList.toggle("hidden", ROLE === "admin");
     if (none) { $("foot").textContent = DEMO ? "SAMPLE DATA" : ""; return; }
+    if (document.body.classList.contains("tv")) { const th = SET.tv.theme; await loadSettings(); if (SET.tv.theme !== th) Object.keys(charts).forEach(k => charts[k]?.destroy()); }
     if (TAB === "overview") await renderOverview(); else if (TAB === "pallets") await renderPallets(); else if (TAB === "downtime") await renderDowntime();
     else if (TAB === "materials") await renderMaterials(); else if (TAB === "finished") await renderFinished(); else await renderSetup();
     badges();
@@ -967,6 +1039,55 @@ function openForm(cfg) {
 
 
 
+// ============================== SETTINGS: logo, company name, TV colours ==============================
+const SET = { brand: { name: "", logo: null, show_name: true }, tv: { theme: "dark" } };
+async function loadSettings() {
+  try { (await api.settings() || []).forEach(r => { if (SET[r.key]) Object.assign(SET[r.key], r.value || {}); }); } catch (e) { console.warn("settings", e); }
+  applyBrand(); applyTheme();
+}
+function applyBrand() {
+  const b = SET.brand, name = (b.name || "").trim() || "Keya Supply Co.";
+  $("brandLogo").classList.toggle("hidden", !b.logo); if (b.logo) { $("brandLogo").src = b.logo; $("brandLogo").alt = name; $("tvLogo").src = b.logo; }
+  $("brandName").textContent = name; $("brandName").classList.toggle("hidden", !!b.logo && b.show_name === false);
+  document.title = "Pallet Count | " + name;
+}
+function applyTheme() { const q = new URLSearchParams(location.search).get("theme");
+  document.body.classList.toggle("tv-light", (q === "light" || q === "dark" ? q : SET.tv.theme) === "light"); }
+let BR = null;   // brand form draft
+function fillBrandForm() {
+  BR = { logo: SET.brand.logo, theme: SET.tv.theme || "dark" };
+  $("brName").value = SET.brand.name || ""; $("brShowName").checked = SET.brand.show_name !== false; $("brFile").value = ""; $("brMsg").textContent = ""; brPreview();
+}
+function brPreview() {
+  $("brPrev").classList.toggle("hidden", !BR.logo); $("brNoLogo").classList.toggle("hidden", !!BR.logo); if (BR.logo) $("brPrev").src = BR.logo;
+  document.querySelectorAll("#tvTheme button").forEach(b => b.classList.toggle("on", b.dataset.t === BR.theme));
+}
+function logoDataUrl(file) {   // shrink the picture to header size so it loads fast for everyone
+  return new Promise((ok, bad) => {
+    if (!/^image\//.test(file.type)) return bad(new Error("Pick a picture file (PNG, JPG or SVG)"));
+    const rd = new FileReader(); rd.onerror = () => bad(new Error("Could not read the file"));
+    rd.onload = () => {
+      if (file.type === "image/svg+xml") return file.size < 300000 ? ok(rd.result) : bad(new Error("SVG is too large (max 300 KB)"));
+      const img = new Image(); img.onerror = () => bad(new Error("Could not open the picture"));
+      img.onload = () => { const k = Math.min(1, 160 / img.height, 640 / img.width), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL("image/png")); };
+      img.src = rd.result; };
+    rd.readAsDataURL(file); });
+}
+$("brFile").onchange = async () => { const f = $("brFile").files[0]; if (!f) return;
+  try { BR.logo = await logoDataUrl(f); $("brMsg").textContent = "Press Save to use this logo."; brPreview(); } catch (e) { $("brMsg").textContent = e.message; $("brFile").value = ""; } };
+$("brRemove").onclick = () => { BR.logo = null; $("brFile").value = ""; $("brMsg").textContent = "Press Save to remove the logo."; brPreview(); };
+$("tvTheme").onclick = e => { const b = e.target.closest("button"); if (!b) return; BR.theme = b.dataset.t; brPreview(); };
+$("brSave").onclick = async () => {
+  $("brSave").disabled = true; $("brMsg").textContent = "Saving…";
+  try {
+    await api.rpc("admin_set_setting", { p_key: "brand", p_value: { name: $("brName").value.trim(), logo: BR.logo, show_name: $("brShowName").checked } });
+    await api.rpc("admin_set_setting", { p_key: "tv", p_value: { theme: BR.theme } });
+    await loadSettings(); $("brMsg").textContent = "Saved. Everyone sees it at their next refresh.";
+  } catch (e) { $("brMsg").textContent = friendly(e); } finally { $("brSave").disabled = false; }
+};
+
 // ============================== START ==============================
 async function showApp(user) {
   USER = user; $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("tabs").classList.remove("hidden");
@@ -974,6 +1095,7 @@ async function showApp(user) {
   document.body.classList.toggle("can-op", ROLE === "admin" || ROLE === "operator"); document.body.classList.toggle("is-admin", ROLE === "admin");
   $("who").classList.remove("hidden"); $("whoEmail").textContent = user?.email || ""; $("whoRole").textContent = ROLE; $("whoRole").className = "badge " + ROLE;
   if (!DEMO) $("signOut").classList.remove("hidden");
+  $("gearBtn").classList.remove("hidden");
   const p = new URLSearchParams(location.search);
   if (p.get("site")) { $("siteSel").value = p.get("site"); fillFilters(); if (p.get("line")) $("lineSel").value = p.get("line"); }
   if (["yesterday", "7d", "30d"].includes(p.get("period"))) { PERIOD = p.get("period"); document.querySelectorAll("#periodSeg button").forEach(x => x.classList.toggle("on", x.dataset.p === PERIOD)); }
@@ -983,10 +1105,10 @@ async function showApp(user) {
   clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !$("dlg").open) refresh(); }, REFRESH_SEC * 1000);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && USER) refresh(); });
-function showLogin() { clearInterval(timer); USER = null; ["app", "tabs", "who", "signOut"].forEach(id => $(id).classList.add("hidden")); $("login").classList.remove("hidden"); }
+function showLogin() { clearInterval(timer); USER = null; ["app", "tabs", "who", "signOut", "gearBtn"].forEach(id => $(id).classList.add("hidden")); $("login").classList.remove("hidden"); }
 function startApp() {
-  if (DEMO) { api = demoApi; showApp({ id: "u1", email: "demo@keyasupply.com" }); return; }
-  let shown = false;
+  if (DEMO) { api = demoApi; loadSettings(); showApp({ id: "u1", email: "demo@keyasupply.com" }); return; }
+  let shown = false; loadSettings();
   sb.auth.onAuthStateChange((_e, session) => { if (session && !shown) { shown = true; showApp(session.user); } if (!session) { shown = false; showLogin(); } });
   $("signIn").onclick = async () => {
     const email = $("email").value.trim(), password = $("password").value; if (!email) return;
@@ -1001,6 +1123,7 @@ function startApp() {
 }
 
 // ============================== DEMO ENGINE (sample data, same calculations) ==============================
+const demoSettings = {};
 const demoApi = (() => {
   const tz = DEFAULT_TZ, NOW = Date.now(), MIN = 6e4, HR = 36e5;
   let seed = 7; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -1122,7 +1245,8 @@ const demoApi = (() => {
         const sh = txns.filter(t => t.product_id === p.id && t.kind === "ship" && ms(t.created_at) >= today0).reduce((a, t) => a - t.qty, 0);
         const dv = devices.find(d => d.id === p.device_id);
         return { ...p, line_name: dv?.name, line_no: dv?.line_no, site_name: sites.find(s => s.id === p.site_id).name, made_today: mt, shipped_today: sh, made_on: devices.filter(d => d.product_id === p.id).map(d => d.name).join(", ") }; }),
-    history: (col, kinds, site) => txns.filter(t => t[col] && kinds.includes(t.kind) && (!site || t.site_id === site)).slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 40),
+    history: (col, kinds, site, from, to) => txns.filter(t => t[col] && kinds.includes(t.kind) && (!site || t.site_id === site) && ms(t.created_at) >= from && ms(t.created_at) < to).slice().sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    settings: async () => Object.entries(demoSettings).map(([key, value]) => ({ key, value })),
     rejects: (from, to, ids) => rejects.filter(r => ms(r.ts) >= from && ms(r.ts) < to && (!ids || ids.includes(r.device_id))).sort((a, b) => b.ts.localeCompare(a.ts)),
     insert: async (t, row) => { if (t === "user_layouts") { layouts.push({ id: layId++, user_id: "u1", ...structuredClone(row) }); return; }
       const arr = { shifts, downtime_reasons: reasons, products, materials, sites }[t]; const id = Math.max(0, ...arr.map(x => +x.id || 0)) + 1;
@@ -1202,6 +1326,7 @@ const demoApi = (() => {
         admin_reset_secret: () => "demo-" + Math.random().toString(16).slice(2, 14),
         admin_list_users: () => users,
         admin_set_role: () => { users.find(u => u.user_id === a.p_user).role = a.p_role; },
+        admin_set_setting: () => { demoSettings[a.p_key] = structuredClone(a.p_value); },
       };
       return R[fn]();
     },
