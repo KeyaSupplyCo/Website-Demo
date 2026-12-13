@@ -33,6 +33,7 @@ header h1 span { color:var(--muted); font-weight:500; }
 nav { display:flex; gap:4px; } nav button { background:none; color:var(--muted); padding:18px 12px; border-radius:0; border-bottom:2px solid transparent; }
 nav button.on { color:var(--ink); border-bottom-color:var(--accent); } nav button:hover { color:var(--ink); filter:none; }
 .hright { margin-left:auto; display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px; }
+.live-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ok); margin-right:6px; vertical-align:1px; }
 .iconbtn { background:none; color:var(--ink2); border:1px solid var(--line); width:34px; height:34px; padding:0; border-radius:8px; font-size:16px; }
 main { padding:22px 24px 40px; max-width:1280px; margin:0 auto; }
 .hidden { display:none !important; }
@@ -102,7 +103,7 @@ dialog form { padding:20px 22px; } dialog h3 { margin:0 0 4px; font-size:17px; }
 <header>
   <h1>Keya Supply <span>· Strap VMI</span></h1>
   <nav id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="site">Site</button><button data-t="setup">Setup</button></nav>
-  <div class="hright"><span id="who"></span><button class="iconbtn" id="themeBtn" title="Light / dark">☾</button><button class="ghost small" id="signOut">Sign out</button></div>
+  <div class="hright"><span id="live" class="hint" title="The page refreshes by itself"></span><span id="who"></span><button class="iconbtn" id="themeBtn" title="Light / dark">☾</button><button class="ghost small" id="signOut">Sign out</button></div>
 </header>
 <main>
   <!-- OVERVIEW -->
@@ -137,6 +138,7 @@ dialog form { padding:20px 22px; } dialog h3 { margin:0 0 4px; font-size:17px; }
       <div>
         <div class="card"><h2>Min / max per site <span class="hint">alert levels in coils</span> <button class="small" id="addLevel">+ Strap at a site</button></h2><div id="setLevels"></div></div>
         <div class="card"><h2>Lines <span class="hint">strap per pallet</span> <button class="small" id="addLine">+ Line</button></h2><div id="setLines"></div></div>
+        <div class="card"><h2>Email alerts <span class="hint">when a strap falls to or below min</span></h2><div id="setAlerts"><p class="hint">Loading…</p></div></div>
         <div class="card"><h2>Users</h2><p class="hint" style="margin:0">Add people in Supabase → Authentication → Users → Add user (tick Auto Confirm User). Everyone who can sign in can see and change everything.</p></div>
       </div>
     </div>
@@ -154,6 +156,7 @@ const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YOUR_KEY";
 
 const OFFLINE_HOURS = 24;          // a counter silent this long is flagged
+const REFRESH_SEC = 20;            // the page reloads its data this often
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CONN = (() => { try { return JSON.parse(localStorage.getItem("pc_conn") || "null"); } catch { return null; } })();
@@ -199,6 +202,10 @@ const live = {
   resetSecret: async id => chk(await sb.rpc("reset_secret", { p_device: id })),
   addMove: async v => chk(await sb.from("stock_moves").insert(v)),
   delMove: async id => chk(await sb.from("stock_moves").delete().eq("id", id)),
+  alertSettings: async () => chk(await sb.from("alert_settings").select("enabled, recipients, from_email").eq("id", 1).maybeSingle()),
+  saveAlerts: async v => chk(await sb.from("alert_settings").update(v).eq("id", 1)),
+  testAlert: async () => chk(await sb.rpc("send_test_alert")),
+  alertStatus: async () => chk(await sb.rpc("alert_status")),
 };
 
 // ============================== DEMO DATA (same calculations as the SQL) ==============================
@@ -294,6 +301,10 @@ function demoApi() {
     resetSecret: async () => "demo" + Math.random().toString(16).slice(2, 14),
     addMove: async v => D.stock_moves.push({ id: D.nextId++, ...v, ft: v.coils * D.strap_types.find(s => s.id === v.strap_type_id).coil_ft, at: v.at || new Date().toISOString(), created_by: "demo@keyasupply.com" }),
     delMove: async id => { D.stock_moves = D.stock_moves.filter(m => m.id !== id); },
+    alertSettings: async () => clone(D.alerts || (D.alerts = { enabled: true, recipients: "pankil@keyasupply.com", from_email: "Strap VMI <onboarding@resend.dev>" })),
+    saveAlerts: async v => { D.alerts = { ...(D.alerts || {}), ...v }; },
+    testAlert: async () => { D.alertSent = new Date().toISOString(); return "Test email handed to Resend"; },
+    alertStatus: async () => ({ has_key: true, job_active: true, last_sent_at: D.alertSent || new Date(Date.now() - 5 * 3600e3).toISOString(), last_subject: D.alertSent ? "Test: Strap VMI email alerts" : "Strap below min: Chatham · PET 1/2in x 0.020 (4.0 coils)", status_code: 200, message: "{\"id\":\"demo\"}", pending: false }),
   };
 }
 const api = DEMO ? demoApi() : live;
@@ -347,7 +358,7 @@ function renderOverview() {
         : `<p class="hint">No strap set up for this site yet (Setup → Lines or Min / max).</p>`}</div>`;
   }).join("");
   document.querySelectorAll(".site").forEach(c => c.onclick = () => { curSite = c.dataset.site; showTab("site"); });
-  $("updated").textContent = `Updated ${new Date().toLocaleTimeString()} · refreshes every minute${DEMO ? " · demo data" : ""}`;
+  $("updated").textContent = `Refreshes by itself every ${REFRESH_SEC} seconds${DEMO ? " · demo data" : ""}`;
 }
 
 // ============================== SITE ==============================
@@ -428,12 +439,47 @@ function renderSetup() {
         <td><button class="small ghost" data-ed="${esc(d.id)}">Edit</button></td></tr>`; }).join("")}</table>` : `<p class="hint">Add a line for each pallet counter.</p>`;
   $("setConn").innerHTML = `<div class="kv" style="margin-top:0"><span>Database URL</span><span><code>${esc(DEMO ? "demo data" : SB_URL)}</code></span>
     <span>Key</span><span><code>${esc(DEMO ? "–" : SB_KEY.slice(0, 18) + "…")}</code></span></div><button class="small ghost" id="connEdit">Change</button> <button class="small ghost" id="connCheck">Check database</button><div id="connResult" class="hint" style="margin-top:8px"></div>`;
+  renderAlerts();
   $("connEdit").onclick = connDlg;
   $("connCheck").onclick = async () => { $("connResult").textContent = "Checking…"; try { await Promise.all([api.stock(), api.dailyStrap(curSite || "x", 1), api.devices()]); $("connResult").innerHTML = '<span style="color:var(--ok)">✓ Database is set up and reachable.</span>'; } catch (e) { $("connResult").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
   document.querySelectorAll("[data-es]").forEach(b => b.onclick = () => siteDlg(S.sites.find(s => s.id === b.dataset.es)));
   document.querySelectorAll("[data-et]").forEach(b => b.onclick = () => strapDlg(S.straps.find(s => s.id == b.dataset.et)));
   document.querySelectorAll("[data-el]").forEach(b => b.onclick = () => { const [si, st] = b.dataset.el.split("|"); levelDlg(S.levels.find(l => l.site_id === si && l.strap_type_id == st)); });
   document.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => lineDlg(S.devices.find(d => d.id === b.dataset.ed)));
+}
+
+async function renderAlerts() {
+  const el = $("setAlerts");
+  let a, st;
+  try { [a, st] = await Promise.all([api.alertSettings(), api.alertStatus()]); }
+  catch (e) {
+    el.innerHTML = /alert_settings|alert_status|schema cache|does not exist|Could not find/i.test(e.message)
+      ? `<p class="hint" style="margin:0">Not set up yet. Run <code>strap_vmi_email_alerts.sql</code> in Supabase → SQL Editor (steps in its first lines), then come back here.</p>`
+      : `<p class="err">${esc(e.message)}</p>`;
+    return;
+  }
+  if (!a) { el.innerHTML = `<p class="err">Settings row missing: run strap_vmi_email_alerts.sql again.</p>`; return; }
+  const resend = st.status_code == null ? (st.pending ? "waiting for Resend…" : "") : st.status_code >= 200 && st.status_code < 300 ? `<span style="color:var(--ok)">✓ Resend accepted it</span>`
+    : `<span class="err">Resend replied ${st.status_code}: ${esc(st.message || "")}</span>`;
+  el.innerHTML = `<div class="kv" style="margin-top:0">
+      <span>Status</span><span>${a.enabled ? '<span class="badge b-ok">On</span> checked every hour' : '<span class="badge b-off">Off</span>'}${st.has_key ? "" : ' <span class="err">· no Resend key in the Vault</span>'}${st.job_active === false ? ' <span class="err">· hourly check paused</span>' : ""}</span>
+      <span>Send to</span><span>${esc(a.recipients || "–")}</span>
+      <span>From</span><span>${esc(a.from_email)}</span>
+      <span>Last email</span><span>${st.last_sent_at ? `${fmtDT(st.last_sent_at)} · ${esc(st.last_subject || "")}<br>${resend}` : "none yet"}</span></div>
+    <button class="small ghost" id="alertEdit">Change</button> <button class="small ghost" id="alertTest">Send test email</button>
+    <p class="hint" style="margin:10px 0 0">One email when a strap goes to or below min; it alerts again only after that strap has been back above min.</p>`;
+  $("alertEdit").onclick = () => alertDlg(a);
+  $("alertTest").onclick = async () => { $("alertTest").disabled = true; try { toast(await api.testAlert()); setTimeout(renderAlerts, 4000); } catch (e) { toast(e.message); } finally { $("alertTest").disabled = false; } };
+}
+function alertDlg(a) {
+  openForm({ title: "Email alerts", sub: "Emails go out through Resend. Until keyasupply.com is verified in Resend, keep the From address <b>onboarding@resend.dev</b> and send only to the email you signed up to Resend with.",
+    fields: [{ name: "enabled", type: "check", text: "Send an email when a strap falls to or below its min", value: a.enabled },
+             { name: "recipients", label: "Send to", value: a.recipients, ph: "you@keyasupply.com, partner@keyasupply.com", help: "Separate several emails with commas" },
+             { name: "from_email", label: "From", value: a.from_email, req: true, help: "e.g. Strap VMI <alerts@keyasupply.com> once the domain is verified in Resend" }],
+    onSave: async v => { const rec = v.recipients.split(",").map(x => x.trim()).filter(Boolean);
+      if (rec.some(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) throw new Error("Check the email addresses (separate them with commas).");
+      if (v.enabled && !rec.length) throw new Error("Add at least one email to send to.");
+      await api.saveAlerts({ enabled: !!v.enabled, recipients: rec.join(", "), from_email: v.from_email.trim() }); await renderAlerts(); toast("Saved"); } });
 }
 
 // ============================== DIALOGS ==============================
@@ -541,8 +587,17 @@ function connDlg() {
 }
 
 // ============================== APP ==============================
+function saveRoute() {
+  const h = tab === "site" && curSite ? "#site=" + encodeURIComponent(curSite) : "#" + tab;
+  if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h);
+}
+function readRoute() {
+  const m = location.hash.match(/^#(overview|setup|site)(?:=(.+))?$/);
+  if (!m) return;
+  tab = m[1]; if (m[2]) curSite = decodeURIComponent(m[2]);
+}
 function showTab(t) {
-  tab = t; document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  tab = t; saveRoute(); document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
   ["overview", "site", "setup"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
   render();
 }
@@ -550,18 +605,28 @@ async function render() {
   try { if (tab === "overview") renderOverview(); else if (tab === "site") await renderSite(); else renderSetup(); }
   catch (e) { toast(e.message); console.error(e); }
 }
-async function refresh() { try { await loadAll(); await render(); } catch (e) { toast(e.message); console.error(e); } }
+let refreshing = false;
+async function refresh() {
+  if (refreshing) return; refreshing = true;
+  try { await loadAll(); await render(); $("live").innerHTML = `<span class="live-dot"></span>Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}`; }
+  catch (e) { $("live").innerHTML = `<span class="live-dot" style="background:var(--bad)"></span>Not updating`; toast(e.message); console.error(e); }
+  finally { refreshing = false; }
+}
 function applyTheme(t) { document.body.classList.toggle("dark", t === "dark"); $("themeBtn").textContent = t === "dark" ? "☀" : "☾"; }
 async function showApp(user) {
   $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("who").textContent = user?.email || "";
-  await refresh(); setInterval(() => { if (!document.hidden && !$("dlg").open) refresh(); }, 60000);
+  readRoute(); await loadAll().catch(() => {}); showTab(tab);
+  await refresh();
+  setInterval(() => { if (!document.hidden && !$("dlg").open) refresh(); }, REFRESH_SEC * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("dlg").open) refresh(); });
+  window.addEventListener("hashchange", () => { const before = tab + curSite; readRoute(); if (tab + curSite !== before) showTab(tab); });
 }
 (function init() {
   let theme = "light"; try { theme = localStorage.getItem("pc_theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch {}
   applyTheme(theme);
   $("themeBtn").onclick = () => { const t = document.body.classList.contains("dark") ? "light" : "dark"; applyTheme(t); try { localStorage.setItem("pc_theme", t); } catch {} render(); };
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
-  $("siteSel").onchange = e => { curSite = e.target.value; render(); };
+  $("siteSel").onchange = e => { curSite = e.target.value; saveRoute(); render(); };
   $("addSite").onclick = () => siteDlg(null); $("addStrap").onclick = () => strapDlg(null); $("addLevel").onclick = () => levelDlg(null); $("addLine").onclick = () => lineDlg(null);
   $("loginConn").onclick = connDlg;
   if (DEMO) { $("demoBar").classList.remove("hidden"); $("signOut").classList.add("hidden"); showApp({ email: "demo@keyasupply.com" }); return; }
