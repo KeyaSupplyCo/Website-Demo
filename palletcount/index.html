@@ -173,9 +173,9 @@ const chk = r => { if (r.error) throw new Error(friendly(r.error.message)); retu
 function friendly(m) {
   if (/schema cache|does not exist/i.test(m)) return "The database is not set up yet (or not completely). Run strap_vmi.sql in Supabase → SQL Editor. (" + m + ")";
   if (/at most two/i.test(m)) return "A line can use at most two strap types.";
-  if (/foreign key|violates/i.test(m)) return "This is still in use (it has history), so it can't be deleted. Untick Active to hide it instead.";
-  if (/duplicate|unique/i.test(m)) return "That name is already used.";
-  return m;
+  if (/update or delete on table .* violates foreign key/i.test(m)) return "This is still in use (it has history), so it can't be deleted. Untick Active to hide it instead.";
+  if (/duplicate key|unique constraint/i.test(m)) return "That name is already used. (" + m + ")";
+  return "Database error: " + m;     // show the real message so the cause is visible
 }
 const live = {
   stock: async () => chk(await sb.from("strap_stock").select("*")),
